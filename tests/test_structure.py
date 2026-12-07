@@ -131,3 +131,33 @@ def test_reorder_fixes_wrong_order():
     reorder(element, PPR_ORDER)
     names = [child.tag.split("}")[1] for child in element]
     assert names == ["bidi", "spacing", "jc"]
+
+
+def test_heading_alignment_is_logical(converted):
+    """در پاراگراف bidi مقدار w:jc باید start/end باشد، نه right/left.
+
+    Word در پاراگراف راست‌به‌چپ مقدار right را «انتهای خط» (سمت چپ) می‌فهمد
+    و همین باعث می‌شد تیترها چپ‌چین شوند.
+    """
+    with zipfile.ZipFile(converted.docx_path) as archive:
+        document = etree.fromstring(archive.read("word/document.xml"))
+    normal = f"{{{W}}}val"
+    headings = []
+    for paragraph in document.findall(".//w:body/w:p", NS):
+        style = paragraph.find("w:pPr/w:pStyle", NS)
+        if style is not None and (style.get(normal) or "").startswith("Heading"):
+            headings.append(paragraph)
+    assert headings
+    for paragraph in headings:
+        jc = paragraph.find("w:pPr/w:jc", NS)
+        assert jc is not None and jc.get(normal) == "start"
+
+
+def test_table_styles_do_not_repeat_bidi_visual(converted):
+    """bidiVisual در استایل و در خود جدول هم‌زمان، جدول را دو بار آینه می‌کند."""
+    with zipfile.ZipFile(converted.docx_path) as archive:
+        styles = etree.fromstring(archive.read("word/styles.xml"))
+    for style in styles.findall("w:style", NS):
+        if style.get(f"{{{W}}}type") != "table":
+            continue
+        assert style.find("w:tblPr/w:bidiVisual", NS) is None

@@ -38,6 +38,19 @@ RT_HYPERLINK = "http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 PAGE_SIZES = {"A4": (11906, 16838), "A5": (8391, 11906), "Letter": (12240, 15840)}
 
 
+def jc_value(align: str, *, bidi: bool = True) -> str:
+    """مقدار ``w:jc`` را از «سمت دیداری» به «سمت منطقی» Word تبدیل می‌کند.
+
+    در پاراگراف دوطرفه (``w:bidi``)، Word مقدارهای left/right را منطقی
+    (start/end) تفسیر می‌کند: ``right`` یعنی «انتهای خط»، که در پاراگراف
+    راست‌به‌چپ همان سمت چپ است. پس برای گرفتن سمت بینایی درست، از
+    ``start``/``end`` استفاده می‌کنیم که جهت‌آگاه‌اند.
+    """
+    if not bidi:
+        return align
+    return {"right": "start", "left": "end"}.get(align, align)
+
+
 class BuildError(RuntimeError):
     pass
 
@@ -429,7 +442,7 @@ class DocBuilder:
             parts.append(f'<w:ind w:right="{360 * indent}"/>')
         if profile.get("paragraph.overflow_punct", True) and bidi:
             parts.append("<w:overflowPunct/>")
-        parts.append(f'<w:jc w:val="{align_value}"/>')
+        parts.append(f'<w:jc w:val="{jc_value(align_value, bidi=bidi)}"/>')
         return self._new_paragraph("".join(parts))
 
     def _render_heading(self, block: ir.Heading) -> None:
@@ -439,7 +452,7 @@ class DocBuilder:
             paragraph,
             f'<w:pStyle w:val="Heading{level}"/><w:keepNext/><w:keepLines/><w:bidi/>'
             f'<w:outlineLvl w:val="{level - 1}"/>'
-            f'<w:jc w:val="right"/>',
+            f'<w:jc w:val="{jc_value("right")}"/>',
         )
         config = self.profile.heading(level)
         size = float(config.get("size", self.profile.body_size + 4))
@@ -547,7 +560,10 @@ class DocBuilder:
             tr_pr.append(parse_xml(f"<w:cantSplit {NSDECL}/>"))
             reorder(tr_pr, TRPR_ORDER)
 
-        self._new_paragraph("<w:bidi/><w:spacing w:after=\"0\" w:line=\"120\" w:lineRule=\"auto\"/><w:jc w:val=\"right\"/><w:rPr><w:sz w:val=\"4\"/></w:rPr>")
+        self._new_paragraph(
+            "<w:bidi/><w:spacing w:after=\"0\" w:line=\"120\" w:lineRule=\"auto\"/>"
+            f'<w:jc w:val="{jc_value("right")}"/><w:rPr><w:sz w:val="4"/></w:rPr>'
+        )
 
     def _column_widths(self, block: ir.Table, columns: int) -> list[int]:
         weights: list[int] = []
@@ -577,7 +593,9 @@ class DocBuilder:
         reorder(tc_pr, TCPR_ORDER)
 
         paragraph = cell.paragraphs[0]
-        jc = {"left": "left", "center": "center", "right": "right"}.get(align, "right")
+        jc = jc_value(
+            {"left": "left", "center": "center", "right": "right"}.get(align, "right")
+        )
         self._set_ppr(
             paragraph,
             f'<w:bidi/><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/>'
@@ -601,7 +619,7 @@ class DocBuilder:
             '<w:pStyle w:val="BodyText"/><w:bidi/>'
             '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="A6B4C8"/></w:pBdr>'
             '<w:spacing w:before="60" w:after="120" w:line="240" w:lineRule="auto"/>'
-            '<w:jc w:val="right"/>'
+            f'<w:jc w:val="{jc_value("right")}"/>'
         )
 
     def _render_image_block(self, block: ir.ImageBlock) -> None:
@@ -693,7 +711,8 @@ class DocBuilder:
         self._render_heading(heading)
         depth = int(self.profile.get("toc.depth", 3))
         paragraph = self._new_paragraph(
-            '<w:pStyle w:val="BodyText"/><w:bidi/><w:jc w:val="right"/>'
+            '<w:pStyle w:val="BodyText"/><w:bidi/>'
+            f'<w:jc w:val="{jc_value("right")}"/>'
         )
         paragraph._p.append(
             parse_xml(

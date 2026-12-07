@@ -131,7 +131,7 @@ def build_styles(profile: Profile) -> str:
             f"heading {level}",
             ppr=f'<w:keepNext/><w:keepLines/><w:bidi/>'
             f'<w:spacing w:before="{before}" w:after="{after}" w:line="276" w:lineRule="auto"/>'
-            f'<w:jc w:val="right"/><w:outlineLvl w:val="{level - 1}"/>',
+            f'<w:jc w:val="start"/><w:outlineLvl w:val="{level - 1}"/>',
             rpr=f"{bold}<w:color w:val=\"{color}\"/><w:sz w:val=\"{hsize}\"/>"
             f'<w:szCs w:val="{hsize}"/><w:rtl/>',
             next_style="BodyText",
@@ -233,8 +233,8 @@ def build_styles(profile: Profile) -> str:
         '<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/>'
         '<w:basedOn w:val="TableNormal"/><w:uiPriority w:val="39"/>'
         "<w:pPr><w:bidi/><w:spacing w:before=\"20\" w:after=\"20\" w:line=\"240\" "
-        "w:lineRule=\"auto\"/><w:jc w:val=\"right\"/></w:pPr>"
-        "<w:tblPr><w:bidiVisual/><w:tblBorders>"
+        "w:lineRule=\"auto\"/><w:jc w:val=\"start\"/></w:pPr>"
+        "<w:tblPr><w:tblBorders>"
         f'<w:top w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
         f'<w:left w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
         f'<w:bottom w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
@@ -257,7 +257,7 @@ def build_styles(profile: Profile) -> str:
         "<w:tblPr><w:tblInd w:w=\"0\" w:type=\"dxa\"/><w:tblCellMar>"
         '<w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/>'
         '<w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/>'
-        "</w:tblCellMar><w:bidiVisual/></w:tblPr></w:style>"
+        "</w:tblCellMar></w:tblPr></w:style>"
     )
 
     return (
@@ -406,10 +406,12 @@ def patch_styles_rtl(raw: bytes, profile: Profile) -> bytes:
         existing_ids.add(style_id)
         kind = style.get(w("type")) or "paragraph"
         if kind == "table":
+            # bidiVisual روی خود جدول نوشته می‌شود؛ اگر در استایل هم باشد
+            # Word جدول را دو بار آینه می‌کند و باز چپ‌به‌راست می‌شود.
             tbl_pr = sub(style, "tblPr")
-            if tbl_pr is None:
-                tbl_pr = etree.SubElement(style, w("tblPr"))
-            ensure(tbl_pr, "bidiVisual")
+            existing = sub(tbl_pr, "bidiVisual")
+            if existing is not None:
+                tbl_pr.remove(existing)
             continue
         if kind not in ("paragraph", "character"):
             continue
