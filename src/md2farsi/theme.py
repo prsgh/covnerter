@@ -3,13 +3,43 @@
 from __future__ import annotations
 
 import copy
+import os
+import sys
 import tomllib
 from pathlib import Path
 from typing import Any
 
 PACKAGE_ROOT = Path(__file__).resolve().parent
-PROJECT_ROOT = PACKAGE_ROOT.parent.parent
-PROFILES_DIR = PROJECT_ROOT / "profiles"
+
+# خروجی اجرایی (PyInstaller): منابع داخل exe و داده‌های نوشتنی کنار سیستم
+FROZEN = bool(getattr(sys, "frozen", False))
+
+
+def _resource_root() -> Path:
+    """ریشهٔ منابع فقط‌خواندنی (پروفایل‌ها، فونت، ابزارها)."""
+    if FROZEN:
+        bundled = getattr(sys, "_MEIPASS", None)
+        if bundled:
+            return Path(bundled)
+        return Path(sys.executable).resolve().parent
+    return PACKAGE_ROOT.parent.parent
+
+
+def _data_root() -> Path:
+    """ریشهٔ نوشتنی (کش فونت، فایل‌های موقت رابط وب)."""
+    if not FROZEN:
+        return _resource_root()
+    base = os.environ.get("LOCALAPPDATA")
+    if base:
+        return Path(base) / "md2farsi"
+    return Path.home() / ".md2farsi"
+
+
+RESOURCE_ROOT = _resource_root()
+DATA_ROOT = _data_root()
+PROJECT_ROOT = DATA_ROOT  # سازگاری با مسیرهای قدیمی
+PROFILES_DIR = RESOURCE_ROOT / "profiles"
+USER_PROFILES_DIR = DATA_ROOT / "profiles"
 
 DEFAULTS: dict[str, Any] = {
     "meta": {"name": "default", "description": ""},
@@ -156,7 +186,7 @@ def load_profile(name_or_path: str | Path | None = None) -> Profile:
             raise ProfileError(f"فایل پروفایل پیدا نشد: {path}")
         return _load_file(path)
 
-    for base in (PROFILES_DIR, Path.cwd() / "profiles"):
+    for base in (PROFILES_DIR, USER_PROFILES_DIR, Path.cwd() / "profiles"):
         candidate = base / f"{path}.toml"
         if candidate.is_file():
             return _load_file(candidate)

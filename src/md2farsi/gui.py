@@ -182,8 +182,8 @@ class Handler(BaseHTTPRequestHandler):
             name = Path(urllib.parse.unquote(path[len("/font/"):])).name
             from . import fonts as fonts_mod
 
-            font_path = fonts_mod.font_cache_dir() / name
-            if font_path.is_file() and font_path.suffix == ".ttf":
+            font_path = fonts_mod.find_font(name)
+            if font_path is not None and font_path.suffix == ".ttf":
                 self._send(200, font_path.read_bytes(), "font/ttf")
                 return
             self._send(404, b"not found", "text/plain")
@@ -301,7 +301,10 @@ def serve(port: int = 8765, *, open_browser: bool = True) -> int:
         print(f"خطا: پورت {port} آزاد نیست ({exc}). پورت دیگری با --port بدهید.")
         return 2
     url = f"http://127.0.0.1:{port}/"
-    print(f"رابط وب md2farsi روی {url} بالا آمد. برای پایان Ctrl+C را بزنید.")
+    if getattr(sys, "frozen", False):
+        print(f"رابط وب md2farsi روی {url} بالا آمد. برای پایان این پنجره را ببندید.")
+    else:
+        print(f"رابط وب md2farsi روی {url} بالا آمد. برای پایان Ctrl+C را بزنید.")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:

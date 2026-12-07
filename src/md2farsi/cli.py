@@ -11,10 +11,18 @@ from pathlib import Path
 
 from . import __version__, convert
 from . import fonts as fonts_mod
-from .theme import ProfileError, available_profiles, load_profile, write_default_profile
+from .theme import (
+    FROZEN,
+    RESOURCE_ROOT,
+    ProfileError,
+    available_profiles,
+    load_profile,
+    write_default_profile,
+)
 from .verify import verify_docx
 
-TOOLS_DIR = Path(__file__).resolve().parent.parent.parent / "tools"
+TOOLS_DIR = RESOURCE_ROOT / "tools"
+SUBCOMMANDS = ("convert", "profiles", "fonts", "verify", "gui")
 
 
 def _fail(message: str, code: int = 2) -> int:
@@ -177,12 +185,11 @@ def cmd_fonts(args: argparse.Namespace) -> int:
             print(f"{variant}: {path}")
         return 0
     if args.action == "install":
-        cache = fonts_mod.font_cache_dir()
         print("نصب فونت در ویندوز خارج از مسیر خودکار این ابزار است.")
         print("این فایل‌ها را باز کنید و روی Install بزنید (یا در پوشهٔ فونت‌های کاربر کپی کنید):")
         for variant in fonts_mod.DEFAULT_VARIANTS:
-            path = cache / f"Vazirmatn-{variant}.ttf"
-            if path.is_file():
+            path = fonts_mod.find_font(f"Vazirmatn-{variant}.ttf")
+            if path is not None:
                 print(f"  {path}")
         print("بدون نصب هم سند درست دیده می‌شود، چون فونت درون فایل جاسازی می‌شود.")
         return 0
@@ -297,8 +304,57 @@ def _configure_io() -> None:
             pass
 
 
+def _frozen_entry(argv: list[str]) -> int:
+    """حالت دوبار کلیک روی exe: بدون ورودی رابط وب، با فایل تبدیل و باز کردن.
+
+    فایل‌ها با کشیدن و رها کردن روی ``md2farsi.exe`` به‌عنوان ورودی می‌رسند.
+    """
+    if not argv:
+        from .gui import serve
+
+        return serve(port=8765, open_browser=True)
+
+    failures = 0
+    for item in argv:
+        source = Path(item)
+        if not source.is_file():
+            print(f"فایل پیدا نشد: {source}", file=sys.stderr)
+            failures += 1
+            continue
+        if source.suffix.lower() not in (".md", ".markdown", ".mdown", ".txt"):
+            print(f"پسوند پشتیبانی نمی‌شود: {source.name}", file=sys.stderr)
+            failures += 1
+            continue
+        try:
+            result = convert(
+                source,
+                source.with_suffix(".docx"),
+                options={"verify": True},
+            )
+        except (FileNotFoundError, ValueError, PermissionError, ProfileError, RuntimeError) as exc:
+            print(f"خطا در «{source.name}»: {exc}", file=sys.stderr)
+            failures += 1
+            continue
+        print(f"ساخته شد: {result.docx_path}")
+        for warning in result.warnings:
+            print(f"  هشدار: {warning}")
+        if result.docx_path is not None:
+            _open_file(result.docx_path)
+
+    if failures:
+        print("\nبرای بستن این پنجره Enter بزنید…")
+        try:
+            input()
+        except EOFError:
+            pass
+    return 1 if failures else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     _configure_io()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if FROZEN and (not argv or (argv[0] not in SUBCOMMANDS and not argv[0].startswith("-"))):
+        return _frozen_entry(argv)
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

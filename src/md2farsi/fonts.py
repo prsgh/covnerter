@@ -45,10 +45,30 @@ class FontFiles:
     files: dict[str, Path]
 
 
-def font_cache_dir() -> Path:
-    from .theme import PROJECT_ROOT
+def font_source_dirs() -> list[Path]:
+    """پوشه‌های جست‌وجوی فونت: کش نوشتنی، سپس منابع بسته (داخل exe)."""
+    from .theme import DATA_ROOT, RESOURCE_ROOT
 
-    return PROJECT_ROOT / "assets" / "fonts"
+    dirs = [DATA_ROOT / "assets" / "fonts", RESOURCE_ROOT / "assets" / "fonts"]
+    unique: list[Path] = []
+    for item in dirs:
+        if item not in unique:
+            unique.append(item)
+    return unique
+
+
+def font_cache_dir() -> Path:
+    """پوشهٔ نوشتنی کش فونت."""
+    return font_source_dirs()[0]
+
+
+def find_font(name: str) -> Path | None:
+    """فایل فونت با نام داده‌شده در کش یا منابع بسته."""
+    for base in font_source_dirs():
+        candidate = base / name
+        if candidate.is_file() and candidate.stat().st_size > 20000:
+            return candidate
+    return None
 
 
 def _signature_ok(data: bytes) -> bool:
@@ -93,16 +113,16 @@ def fetch_fonts(variants=DEFAULT_VARIANTS, *, quiet: bool = False) -> FontFiles:
     cache.mkdir(parents=True, exist_ok=True)
     files: dict[str, Path] = {}
     for variant in variants:
-        target = cache / f"{FONT_FAMILY}-{variant}.ttf"
-        if target.is_file() and target.stat().st_size > 20000:
-            data = target.read_bytes()
-            if _signature_ok(data):
-                files[variant] = target
-                continue
+        name = f"{FONT_FAMILY}-{variant}.ttf"
+        existing = find_font(name)
+        if existing is not None and _signature_ok(existing.read_bytes()):
+            files[variant] = existing
+            continue
         data = _download(variant)
         fs_type = _fs_type(data)
         if fs_type is not None and fs_type & 0x0002:
             raise RuntimeError(f"فونت {variant} اجازهٔ جاسازی نمی‌دهد (fsType={fs_type})")
+        target = cache / name
         target.write_bytes(data)
         if not quiet:
             print(f"فونت دریافت شد: {target.name} ({len(data) // 1024} KB)")
@@ -111,12 +131,11 @@ def fetch_fonts(variants=DEFAULT_VARIANTS, *, quiet: bool = False) -> FontFiles:
 
 
 def local_fonts(variants=DEFAULT_VARIANTS) -> FontFiles | None:
-    """فونت‌های کش‌شده را بدون شبکه برمی‌گرداند (اگر کامل باشند)."""
-    cache = font_cache_dir()
+    """فونت‌های در دسترس را بدون شبکه برمی‌گرداند (اگر کامل باشند)."""
     files: dict[str, Path] = {}
     for variant in variants:
-        target = cache / f"{FONT_FAMILY}-{variant}.ttf"
-        if target.is_file() and target.stat().st_size > 20000:
+        target = find_font(f"{FONT_FAMILY}-{variant}.ttf")
+        if target is not None:
             files[variant] = target
     if "Regular" not in files:
         return None
@@ -138,7 +157,12 @@ def ensure_fonts(
     for variant in variants:
         if variant in files:
             continue
-        target = cache / f"{FONT_FAMILY}-{variant}.ttf"
+        name = f"{FONT_FAMILY}-{variant}.ttf"
+        existing = find_font(name)
+        if existing is not None:
+            files[variant] = existing
+            continue
+        target = cache / name
         try:
             data = _download(variant)
         except RuntimeError as exc:
