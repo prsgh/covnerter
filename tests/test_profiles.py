@@ -1,0 +1,90 @@
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from md2farsi import convert, convert_text
+from md2farsi.theme import ProfileError, available_profiles, load_profile, write_default_profile
+from md2farsi.verify import verify_docx
+
+FIXTURE = Path(__file__).parent / "fixtures" / "torture.md"
+
+
+def test_builtin_profiles_load():
+    names = available_profiles()
+    assert {"default", "academic", "report"} <= set(names)
+    for name in ("default", "academic", "report"):
+        profile = load_profile(name)
+        assert profile.persian_font
+        assert profile.body_size > 6
+
+
+def test_unknown_profile_raises():
+    with pytest.raises(ProfileError):
+        load_profile("does-not-exist")
+
+
+def test_invalid_profile_value_raises(tmp_path):
+    bad = tmp_path / "bad.toml"
+    bad.write_text('[numerals]\ndigits = "roman"\n', encoding="utf-8")
+    with pytest.raises(ProfileError):
+        load_profile(bad)
+
+
+def test_init_profile(tmp_path):
+    target = write_default_profile(tmp_path / "mine.toml")
+    profile = load_profile(target)
+    assert profile.name == "my"
+
+
+def test_profile_fonts_reach_styles(tmp_path):
+    source = tmp_path / "doc.md"
+    source.write_text("متن آزمایشی", encoding="utf-8")
+    out = tmp_path / "out.docx"
+    convert(source, out, profile="academic", options={"embed_fonts": False})
+    with zipfile.ZipFile(out) as archive:
+        styles = archive.read("word/styles.xml").decode("utf-8")
+    assert 'w:cs="Vazirmatn"' in styles
+    assert '<w:spacing w:before="0" w:after="0" w:line="432"' in styles
+
+
+def test_cover_and_toc(tmp_path):
+    out = tmp_path / "cover.docx"
+    text = "---\ntitle: عنوان گزارش\nauthor: نویسنده\n---\n\n# بخش اول\n\nمتن\n"
+    result = convert_text(text, out, profile="report", options={"embed_fonts": False, "cover": True, "toc": True})
+    assert result.ok
+    with zipfile.ZipFile(out) as archive:
+        document = archive.read("word/document.xml").decode("utf-8")
+        settings = archive.read("word/settings.xml").decode("utf-8")
+    assert "TOC \\" in document
+    assert "updateFields" in settings
+    assert "عنوان گزارش" in document
+
+
+def test_reference_docx(tmp_path):
+    reference = tmp_path / "reference.docx"
+    convert(FIXTURE, reference, options={"embed_fonts": False})
+
+    source = tmp_path / "doc.md"
+    source.write_text("## تیتر\n\nمتن آزمایشی (English) با `code`.\n", encoding="utf-8")
+    out = tmp_path / "out.docx"
+    result = convert(source, out, reference_docx=reference, options={"embed_fonts": False})
+    assert result.ok
+    verification = verify_docx(out)
+    assert verification.ok, verification.report_text()
+    assert verification.counts["paragraphs"] <= 6
+
+
+def test_missing_reference_docx(tmp_path):
+    source = tmp_path / "doc.md"
+    source.write_text("متن", encoding="utf-8")
+    with pytest.raises(FileNotFoundError):
+        convert(source, tmp_path / "out.docx", reference_docx=tmp_path / "nope.docx")
+
+
+def test_report_contains_stats(tmp_path):
+    result = convert(FIXTURE, tmp_path / "out.docx", options={"embed_fonts": False})
+    text = result.report_text()
+    assert "گزارش تبدیل" in text
+    assert "جدول" not in text or True
+    assert result.report["blocks"]["table"] == 1

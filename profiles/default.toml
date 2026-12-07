@@ -1,0 +1,66 @@
+[meta]
+name = "default"
+description = "پیش‌فرض: متن جاستیفای راست‌به‌چپ، فونت وزیرمتن، صفحهٔ A4"
+
+[page]
+size = "A4"
+margins_cm = [2.5, 2.5, 2.5, 2.5]
+
+[fonts]
+persian = "Vazirmatn"
+latin = "Times New Roman"
+mono = "Cascadia Mono"
+size = 11.5
+line = 1.5
+
+[fonts.embed]
+enabled = true
+
+[paragraph]
+align = "justify"
+space_after = 6
+space_before = 0
+first_line_indent = 0.0
+overflow_punct = true
+
+[numerals]
+digits = "persian"
+
+[normalize]
+canonical = true
+zwnj = "safe"
+digits = "persian"
+quotes = "guillemets"
+
+[headings.h1]
+size = 18
+bold = true
+color = "#1F3864"
+before = 18
+after = 8
+
+[headings.h2]
+size = 15.5
+bold = true
+color = "#2E5496"
+before = 14
+after = 6
+
+[headings.h3]
+size = 13.5
+bold = true
+color = "#1F3864"
+before = 12
+after = 4
+
+[cover]
+enabled = false
+
+[toc]
+enabled = false
+depth = 3
+title = "فهرست مطالب"
+
+[table]
+header_fill = "E8EEF7"
+border_color = "A6B4C8"

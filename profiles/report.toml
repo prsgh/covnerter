@@ -1,0 +1,66 @@
+[meta]
+name = "report"
+description = "گزارش سازمانی: صفحهٔ عنوان و فهرست مطالب روشن، تیتر رنگی"
+
+[page]
+size = "A4"
+margins_cm = [2.2, 2.2, 2.2, 2.2]
+
+[fonts]
+persian = "Vazirmatn"
+latin = "Calibri"
+mono = "Consolas"
+size = 11
+line = 1.4
+
+[fonts.embed]
+enabled = true
+
+[paragraph]
+align = "justify"
+space_after = 6
+space_before = 0
+first_line_indent = 0.0
+overflow_punct = true
+
+[numerals]
+digits = "persian"
+
+[normalize]
+canonical = true
+zwnj = "safe"
+digits = "persian"
+quotes = "guillemets"
+
+[headings.h1]
+size = 17
+bold = true
+color = "#1F3864"
+before = 16
+after = 8
+
+[headings.h2]
+size = 14.5
+bold = true
+color = "#2E5496"
+before = 12
+after = 6
+
+[headings.h3]
+size = 12.5
+bold = true
+color = "#2E5496"
+before = 10
+after = 4
+
+[cover]
+enabled = true
+
+[toc]
+enabled = true
+depth = 3
+title = "فهرست مطالب"
+
+[table]
+header_fill = "DCE6F2"
+border_color = "8EA9C8"

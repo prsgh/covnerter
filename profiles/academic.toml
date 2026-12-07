@@ -1,0 +1,73 @@
+[meta]
+name = "academic"
+description = "پایان‌نامه/مقاله: فاصلهٔ خط بیشتر، تورفتگی خط اول، تیترهای کم‌رنگ‌تر"
+
+[page]
+size = "A4"
+margins_cm = [3.0, 2.5, 2.5, 2.5]
+
+[fonts]
+persian = "Vazirmatn"
+latin = "Times New Roman"
+mono = "Consolas"
+size = 12
+line = 1.8
+
+[fonts.embed]
+enabled = true
+
+[paragraph]
+align = "justify"
+space_after = 0
+space_before = 0
+first_line_indent = 0.7
+overflow_punct = true
+
+[numerals]
+digits = "persian"
+
+[normalize]
+canonical = true
+zwnj = "safe"
+digits = "persian"
+quotes = "guillemets"
+
+[headings.h1]
+size = 16
+bold = true
+color = "#000000"
+before = 18
+after = 8
+
+[headings.h2]
+size = 14
+bold = true
+color = "#000000"
+before = 14
+after = 6
+
+[headings.h3]
+size = 12.5
+bold = true
+color = "#000000"
+before = 12
+after = 4
+
+[headings.h4]
+size = 12
+bold = true
+color = "#000000"
+before = 10
+after = 4
+
+[cover]
+enabled = false
+
+[toc]
+enabled = false
+depth = 3
+title = "فهرست مطالب"
+
+[table]
+header_fill = "F2F2F2"
+border_color = "808080"

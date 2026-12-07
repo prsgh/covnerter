@@ -1,0 +1,236 @@
+"""بارگذاری، اعتبارسنجی و ادغام پروفایل‌های TOML."""
+
+from __future__ import annotations
+
+import copy
+import tomllib
+from pathlib import Path
+from typing import Any
+
+PACKAGE_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = PACKAGE_ROOT.parent.parent
+PROFILES_DIR = PROJECT_ROOT / "profiles"
+
+DEFAULTS: dict[str, Any] = {
+    "meta": {"name": "default", "description": ""},
+    "page": {
+        "size": "A4",
+        "margins_cm": [2.5, 2.5, 2.5, 2.5],  # بالا، راست، پایین، چپ
+    },
+    "fonts": {
+        "persian": "Vazirmatn",
+        "latin": "Times New Roman",
+        "mono": "Cascadia Mono",
+        "size": 11.5,
+        "line": 1.5,
+        "embed": {"enabled": True, "variants": ["Regular", "Bold", "Medium", "SemiBold"]},
+    },
+    "paragraph": {
+        "align": "justify",
+        "space_after": 6,
+        "space_before": 0,
+        "first_line_indent": 0.0,
+        "overflow_punct": True,
+    },
+    "numerals": {"digits": "persian"},
+    "normalize": {
+        "canonical": True,
+        "zwnj": "safe",
+        "digits": "persian",
+        "quotes": "guillemets",
+    },
+    "headings": {
+        "h1": {"size": 18, "bold": True, "color": "#1F3864", "before": 18, "after": 8},
+        "h2": {"size": 15.5, "bold": True, "color": "#2E5496", "before": 14, "after": 6},
+        "h3": {"size": 13.5, "bold": True, "color": "#1F3864", "before": 12, "after": 4},
+        "h4": {"size": 12.5, "bold": True, "color": "#333333", "before": 10, "after": 4},
+        "h5": {"size": 12.0, "bold": True, "color": "#333333", "before": 8, "after": 2},
+        "h6": {"size": 11.5, "bold": True, "color": "#555555", "before": 6, "after": 2},
+    },
+    "cover": {"enabled": False},
+    "toc": {"enabled": False, "depth": 3, "title": "فهرست مطالب"},
+    "table": {"header_fill": "E8EEF7", "border_color": "A6B4C8"},
+    "code": {"fill": "F4F5F7"},
+}
+
+_VALID_DIGITS = {"persian", "latn"}
+_VALID_ZWNJ = {"off", "safe", "full"}
+_VALID_ALIGN = {"justify", "right", "left"}
+
+
+class ProfileError(ValueError):
+    pass
+
+
+def _deep_merge(base: dict, overlay: dict) -> dict:
+    result = copy.deepcopy(base)
+    for key, value in overlay.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = _deep_merge(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+
+
+class Profile:
+    def __init__(self, data: dict[str, Any], *, name: str = "default", source: Path | None = None):
+        self.data = data
+        self.name = name
+        self.source = source
+
+    def get(self, path: str, default: Any = None) -> Any:
+        node: Any = self.data
+        for part in path.split("."):
+            if not isinstance(node, dict) or part not in node:
+                return default
+            node = node[part]
+        return node
+
+    # میان‌برهای پرکاربرد
+    @property
+    def persian_font(self) -> str:
+        return str(self.get("fonts.persian", "Vazirmatn"))
+
+    @property
+    def latin_font(self) -> str:
+        return str(self.get("fonts.latin", "Times New Roman"))
+
+    @property
+    def mono_font(self) -> str:
+        return str(self.get("fonts.mono", "Cascadia Mono"))
+
+    @property
+    def body_size(self) -> float:
+        return float(self.get("fonts.size", 11.5))
+
+    @property
+    def line_spacing(self) -> float:
+        return float(self.get("fonts.line", 1.5))
+
+    def heading(self, level: int) -> dict[str, Any]:
+        key = f"h{max(1, min(6, level))}"
+        return dict(self.get("headings." + key, DEFAULTS["headings"][key]))
+
+    def validate(self) -> None:
+        digits = self.get("numerals.digits", "persian")
+        if digits not in _VALID_DIGITS:
+            raise ProfileError(f"numerals.digits نامعتبر است: {digits!r} (persian|latn)")
+        zwnj = self.get("normalize.zwnj", "safe")
+        if zwnj not in _VALID_ZWNJ:
+            raise ProfileError(f"normalize.zwnj نامعتبر است: {zwnj!r} (off|safe|full)")
+        align = self.get("paragraph.align", "justify")
+        if align not in _VALID_ALIGN:
+            raise ProfileError(f"paragraph.align نامعتبر است: {align!r} (justify|right|left)")
+        margins = self.get("page.margins_cm", [2.5] * 4)
+        if not isinstance(margins, list) or len(margins) != 4:
+            raise ProfileError("page.margins_cm باید چهار عدد باشد: [بالا، راست، پایین، چپ]")
+        try:
+            [float(item) for item in margins]
+        except (TypeError, ValueError) as exc:
+            raise ProfileError("page.margins_cm باید عددی باشد") from exc
+        if self.get("page.size") not in ("A4", "A5", "Letter"):
+            raise ProfileError("page.size فقط A4، A5 یا Letter است")
+
+
+def default_profile() -> Profile:
+    return Profile(copy.deepcopy(DEFAULTS), name="default")
+
+
+def available_profiles() -> list[str]:
+    if not PROFILES_DIR.is_dir():
+        return []
+    return sorted(path.stem for path in PROFILES_DIR.glob("*.toml"))
+
+
+def load_profile(name_or_path: str | Path | None = None) -> Profile:
+    """پروفایل را از نام آماده، مسیر فایل یا مقدار پیش‌فرض می‌خواند."""
+    if name_or_path in (None, "", "default"):
+        candidate = PROFILES_DIR / "default.toml"
+        if candidate.is_file():
+            return _load_file(candidate)
+        return default_profile()
+
+    path = Path(name_or_path)
+    if path.suffix == ".toml" or path.is_file():
+        if not path.is_file():
+            raise ProfileError(f"فایل پروفایل پیدا نشد: {path}")
+        return _load_file(path)
+
+    for base in (PROFILES_DIR, Path.cwd() / "profiles"):
+        candidate = base / f"{path}.toml"
+        if candidate.is_file():
+            return _load_file(candidate)
+    raise ProfileError(
+        f"پروفایل «{path}» پیدا نشد. پروفایل‌های آماده: {', '.join(available_profiles()) or '—'}"
+    )
+
+
+def _load_file(path: Path) -> Profile:
+    try:
+        with path.open("rb") as handle:
+            raw = tomllib.load(handle)
+    except tomllib.TOMLDecodeError as exc:
+        raise ProfileError(f"پروفایل نامعتبر است ({path.name}): {exc}") from exc
+    data = _deep_merge(DEFAULTS, raw)
+    name = str(data.get("meta", {}).get("name") or path.stem)
+    profile = Profile(data, name=name, source=path)
+    profile.validate()
+    return profile
+
+
+PROFILE_TEMPLATE = """\
+# پروفایل سفارشی md2farsi — با `md2farsi profiles init-profile my.toml` بسازید
+
+[meta]
+name = "my"
+description = "پروفایل اختصاصی من"
+
+[page]
+size = "A4"
+margins_cm = [2.5, 2.5, 2.5, 2.5]
+
+[fonts]
+persian = "Vazirmatn"
+latin = "Times New Roman"
+mono = "Cascadia Mono"
+size = 11.5
+line = 1.5
+
+[fonts.embed]
+enabled = true
+
+[paragraph]
+align = "justify"
+space_after = 6
+first_line_indent = 0.0
+overflow_punct = true
+
+[numerals]
+digits = "persian"
+
+[normalize]
+canonical = true
+zwnj = "safe"
+digits = "persian"
+quotes = "guillemets"
+
+[headings.h1]
+size = 18
+bold = true
+color = "#1F3864"
+before = 18
+after = 8
+
+[cover]
+enabled = false
+
+[toc]
+enabled = false
+"""
+
+
+def write_default_profile(target: Path) -> Path:
+    target = Path(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(PROFILE_TEMPLATE, encoding="utf-8")
+    return target

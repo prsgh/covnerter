@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>md2farsi — تبدیل مارک‌داون به Word فارسی</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">md</span>
+      <div>
+        <h1>md2farsi</h1>
+        <p class="sub">مارک‌داون ← Word فارسی، با راست‌به‌چپ و فونت درست</p>
+      </div>
+    </div>
+    <div class="actions">
+      <label class="file-btn">
+        <input type="file" id="fileInput" accept=".md,.markdown,.txt" hidden>
+        انتخاب فایل .md
+      </label>
+      <button id="convertBtn" class="primary">تبدیل و دانلود docx</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="pane editor-pane">
+      <div class="pane-head">
+        <h2>مارک‌داون</h2>
+        <span id="charCount" class="muted">۰ نویسه</span>
+      </div>
+      <textarea id="markdown" spellcheck="false" placeholder="متن مارک‌داون را اینجا بچسبانید یا فایل را رها کنید…"></textarea>
+
+      <div id="dropzone" class="dropzone">فایل .md را اینجا رها کنید</div>
+
+      <div class="controls">
+        <label>
+          پروفایل
+          <select id="profile"></select>
+        </label>
+        <label>
+          ارقام
+          <select id="digits">
+            <option value="">پیش‌فرض پروفایل</option>
+            <option value="persian">فارسی</option>
+            <option value="latn">لاتین</option>
+          </select>
+        </label>
+        <label>
+          نیم‌فاصله
+          <select id="zwnj">
+            <option value="">پیش‌فرض پروفایل</option>
+            <option value="off">خاموش</option>
+            <option value="safe">ایمن</option>
+            <option value="full">کامل</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="cover"> صفحهٔ عنوان</label>
+        <label class="check"><input type="checkbox" id="toc"> فهرست مطالب</label>
+        <label class="check"><input type="checkbox" id="embedFonts" checked> جاسازی فونت</label>
+        <label class="file-btn small">
+          <input type="file" id="refInput" accept=".docx" hidden>
+          سند مرجع استایل
+        </label>
+        <span id="refName" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="pane preview-pane">
+      <div class="pane-head">
+        <h2>پیش‌نمایش</h2>
+        <span id="status" class="muted">آماده</span>
+      </div>
+      <div id="preview" class="preview-area">
+        <p class="empty">پیش‌نمایش اینجا نمایش داده می‌شود.</p>
+      </div>
+      <div id="report" class="report hidden"></div>
+    </section>
+  </main>
+
+  <script>window.MD2FARSI_TOKEN = "{{TOKEN}}";</script>
+  <script src="/app.js"></script>
+</body>
+</html>
