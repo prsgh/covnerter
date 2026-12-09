@@ -6,9 +6,11 @@ import base64
 import html
 import json
 import mimetypes
+import re
 import secrets
 import shutil
 import socket
+import sys
 import tempfile
 import threading
 import urllib.parse
@@ -18,12 +20,125 @@ from pathlib import Path
 
 from . import convert, ir
 from .md_parse import parse_markdown
-from .theme import ProfileError, available_profiles, load_profile
+from .theme import (
+    FONT_ROLES,
+    ProfileError,
+    apply_overrides,
+    available_profiles,
+    load_profile,
+    save_profile,
+)
 
 ASSETS_DIR = Path(__file__).resolve().parent / "gui_assets"
 MAX_BODY = 12 * 1024 * 1024
 SESSION_TOKEN = secrets.token_urlsafe(24)
 CACHE_DIR: Path | None = None
+
+
+# ------------------------------------------------------------------ settings
+STYLE_ROLE_LABELS = {
+    "body": "متن اصلی",
+    "title": "عنوان سند",
+    "subtitle": "زیرعنوان",
+    "heading": "همهٔ تیترها (پایه)",
+    "h1": "تیتر ۱",
+    "h2": "تیتر ۲",
+    "h3": "تیتر ۳",
+    "h4": "تیتر ۴",
+    "h5": "تیتر ۵",
+    "h6": "تیتر ۶",
+    "quote": "نقل‌قول",
+    "code": "کد",
+    "caption": "زیرنویس جدول و تصویر",
+    "table": "متن جدول",
+    "list": "فهرست",
+    "header": "سرصفحه",
+    "footer": "پاصفحه",
+}
+
+
+def _settings_overlay(raw: object) -> dict:
+    """تنظیمات پنل را به جدول پروفایل (فقط fonts) تبدیل می‌کند."""
+    if not isinstance(raw, dict):
+        return {}
+    fonts: dict = {}
+    persian = raw.get("persian")
+    if isinstance(persian, str) and persian.strip():
+        fonts["persian"] = persian.strip()[:80]
+    for key, low, high in (("size", 6.0, 30.0), ("line", 1.0, 3.0)):
+        try:
+            value = round(float(raw.get(key)), 2)
+        except (TypeError, ValueError):
+            continue
+        if low <= value <= high:
+            fonts[key] = value
+    styles = raw.get("styles")
+    if isinstance(styles, dict):
+        clean = {
+            str(role).strip().lower(): str(font).strip()[:80]
+            for role, font in styles.items()
+            if isinstance(font, str) and font.strip()
+        }
+        if clean:
+            fonts["styles"] = clean
+    return {"fonts": fonts} if fonts else {}
+
+
+def _profile_settings(profile) -> dict:
+    explicit = profile.get("fonts.styles", {}) or {}
+    if not isinstance(explicit, dict):
+        explicit = {}
+    return {
+        "persian": profile.persian_font,
+        "size": profile.body_size,
+        "line": profile.line_spacing,
+        "styles": {role: str(explicit[role]) for role in FONT_ROLES if role in explicit},
+        "resolved": profile.style_fonts(),
+        "labels": STYLE_ROLE_LABELS,
+        "roles": list(FONT_ROLES),
+    }
+
+
+def _installed_fonts() -> list[str]:
+    """خانواده‌های فونت نصب‌شده روی ویندوز + فونت‌های همراه ابزار."""
+    names: set[str] = set()
+    if sys.platform == "win32":
+        try:
+            import winreg
+        except ImportError:
+            winreg = None  # type: ignore[assignment]
+        if winreg is not None:
+            for hive, subkey in (
+                (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"),
+                (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"),
+            ):
+                try:
+                    with winreg.OpenKey(hive, subkey) as key:
+                        index = 0
+                        while True:
+                            try:
+                                value_name, _, _ = winreg.EnumValue(key, index)
+                            except OSError:
+                                break
+                            index += 1
+                            label = re.sub(r"\s*\((TrueType|OpenType|All res)\)\s*$", "", value_name)
+                            label = re.sub(
+                                r"(?i)\s+(regular|bold|italic|bold italic|oblique|light|medium|semibold|semi bold|"
+                                r"black|thin|heavy|book|extrabold|extralight|extra bold|extra light|condensed|narrow)$",
+                                "",
+                                label,
+                            )
+                            if label and not label.lower().startswith("@"):
+                                names.add(label)
+                except OSError:
+                    continue
+    from . import fonts as fonts_mod
+
+    for folder in fonts_mod.font_source_dirs():
+        if folder.is_dir():
+            for file in folder.glob("*.ttf"):
+                names.add(file.stem.split("-")[0])
+    return sorted(names, key=lambda item: item.lower())
 
 
 def _cache_dir() -> Path:
@@ -116,13 +231,34 @@ def render_html(document: ir.Document, profile=None) -> str:
         blocks.append(render_block(block))
 
     body = "\n".join(blocks) or "<p class='empty'>متنی برای پیش‌نمایش نیست.</p>"
-    font = html.escape(profile.style_font("body"))
     size = profile.body_size
     line = profile.line_spacing
     return (
-        f'<div class="preview-doc" dir="rtl" style="font-family:\'{font}\', Tahoma, sans-serif;'
-        f'font-size:{size}pt;line-height:{line};">{body}</div>'
+        f'<style>{_preview_css(profile)}</style>'
+        f'<div class="preview-doc" dir="rtl" style="font-size:{size}pt;line-height:{line};">{body}</div>'
     )
+
+
+def _css_font(name: str) -> str:
+    """نام فونت را برای درج امن در CSS تمیز می‌کند."""
+    cleaned = "".join(ch for ch in str(name) if ch not in "'\";{}<>\\")
+    return cleaned.strip() or "Vazirmatn"
+
+
+def _preview_css(profile) -> str:
+    rules = [
+        f".preview-doc{{font-family:'{_css_font(profile.style_font('body'))}', Tahoma, sans-serif;}}",
+    ]
+    for level in range(1, 7):
+        rules.append(
+            f".preview-doc h{level}{{font-family:'{_css_font(profile.style_font(f'h{level}'))}', Tahoma, sans-serif;}}"
+        )
+    rules.append(f".preview-doc blockquote{{font-family:'{_css_font(profile.style_font('quote'))}', Tahoma, sans-serif;}}")
+    rules.append(f".preview-doc table{{font-family:'{_css_font(profile.style_font('table'))}', Tahoma, sans-serif;}}")
+    rules.append(f".preview-doc pre, .preview-doc code{{font-family:'{_css_font(profile.style_font('code'))}', monospace;}}")
+    rules.append(f".preview-doc ul, .preview-doc ol{{font-family:'{_css_font(profile.style_font('list'))}', Tahoma, sans-serif;}}")
+    rules.append(f".preview-doc figcaption, .preview-doc small{{font-family:'{_css_font(profile.style_font('caption'))}', Tahoma, sans-serif;}}")
+    return "".join(rules)
 
 
 # ------------------------------------------------------------------ server
@@ -191,6 +327,24 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/profiles":
             self._json(200, {"profiles": available_profiles() or ["default"]})
             return
+        if path == "/api/state":
+            query = urllib.parse.parse_qs(parsed.query)
+            name = (query.get("profile") or ["default"])[0] or "default"
+            try:
+                profile = load_profile(name)
+            except ProfileError as exc:
+                self._json(400, {"error": str(exc)})
+                return
+            self._json(
+                200,
+                {
+                    "profiles": available_profiles() or ["default"],
+                    "fonts": _installed_fonts(),
+                    "settings": _profile_settings(profile),
+                    "name": profile.name,
+                },
+            )
+            return
         self._send(404, "صفحه پیدا نشد.".encode("utf-8"), "text/plain; charset=utf-8")
 
     def do_POST(self) -> None:  # noqa: N802
@@ -213,17 +367,41 @@ class Handler(BaseHTTPRequestHandler):
             "embed_fonts": bool(payload.get("embed_fonts", True)),
         }
 
+        settings = payload.get("settings")
+
         if path == "/api/preview":
             try:
-                profile = load_profile(profile_name)
+                profile = apply_overrides(load_profile(profile_name), _settings_overlay(settings))
                 document = parse_markdown(markdown)
                 self._json(200, {"html": render_html(document, profile)})
             except ProfileError as exc:
                 self._json(400, {"error": str(exc)})
             return
 
+        if path == "/api/settings/save":
+            name = str(payload.get("name") or "").strip()
+            if not name:
+                self._json(400, {"error": "یک نام برای پروفایل بدهید."})
+                return
+            try:
+                base = load_profile(profile_name)
+                target = save_profile(name, _settings_overlay(settings), base=base)
+            except (ProfileError, OSError) as exc:
+                self._json(400, {"error": str(exc)})
+                return
+            self._json(
+                200,
+                {"saved": target.stem, "profiles": available_profiles(), "path": str(target)},
+            )
+            return
+
         if path == "/api/convert":
             name = _safe_name(str(payload.get("filename") or "document.md"))
+            try:
+                profile_obj = apply_overrides(load_profile(profile_name), _settings_overlay(settings))
+            except ProfileError as exc:
+                self._json(400, {"error": str(exc)})
+                return
             reference = payload.get("reference")
             temp_dir = Path(tempfile.mkdtemp(dir=str(_cache_dir())))
             try:
@@ -235,7 +413,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = convert_text_safe(
                     markdown,
                     target,
-                    profile_name=profile_name,
+                    profile=profile_obj,
                     options=options,
                     base_dir=temp_dir,
                     reference_docx=reference_path,
@@ -268,13 +446,13 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"error": "مسیر API پیدا نشد."})
 
 
-def convert_text_safe(markdown, target, *, profile_name, options, base_dir, reference_docx=None):
+def convert_text_safe(markdown, target, *, profile, options, base_dir, reference_docx=None):
     from . import convert_text
 
     return convert_text(
         markdown,
         target,
-        profile=profile_name,
+        profile=profile,
         reference_docx=reference_docx,
         options=options,
         base_dir=base_dir,

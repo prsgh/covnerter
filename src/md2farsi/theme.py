@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import os
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -230,10 +231,67 @@ def default_profile() -> Profile:
     return Profile(copy.deepcopy(DEFAULTS), name="default")
 
 
+def profile_dirs() -> tuple[Path, ...]:
+    """پوشه‌های جست‌وجوی پروفایل: آماده، کاربر (پنل) و پوشهٔ جاری."""
+    return (PROFILES_DIR, USER_PROFILES_DIR, Path.cwd() / "profiles")
+
+
 def available_profiles() -> list[str]:
-    if not PROFILES_DIR.is_dir():
-        return []
-    return sorted(path.stem for path in PROFILES_DIR.glob("*.toml"))
+    names: set[str] = set()
+    for base in profile_dirs():
+        if base.is_dir():
+            names.update(path.stem for path in base.glob("*.toml"))
+    return sorted(names)
+
+
+def apply_overrides(profile: Profile, overlay: dict) -> Profile:
+    """پروفایل را با جدول تنظیمات دیگری (مثلاً از پنل) ادغام می‌کند."""
+    if not overlay:
+        return profile
+    data = _deep_merge(profile.data, overlay)
+    merged = Profile(data, name=profile.name, source=profile.source)
+    merged.validate()
+    return merged
+
+
+def _toml_scalar(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, str):
+        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(_toml_scalar(item) for item in value) + "]"
+    raise ProfileError(f"مقدار قابل نوشتن در TOML نیست: {value!r}")
+
+
+def toml_dump(data: dict, *, prefix: str = "") -> str:
+    """نوشتن یک جدول تودرتو به TOML (کلیدهای ساده، سپس جدول‌ها)."""
+    blocks: list[str] = []
+    scalars = [(key, value) for key, value in data.items() if not isinstance(value, dict)]
+    tables = [(key, value) for key, value in data.items() if isinstance(value, dict)]
+    if scalars:
+        blocks.append("\n".join(f"{key} = {_toml_scalar(value)}" for key, value in scalars))
+    for key, value in tables:
+        inner = toml_dump(value, prefix=f"{prefix}{key}.")
+        blocks.append(f"[{prefix}{key}]\n{inner}".rstrip())
+    return "\n\n".join(part for part in blocks if part) + "\n"
+
+
+def save_profile(name: str, overlay: dict, *, base: Profile | None = None) -> Path:
+    """یک پروفایل کامل از تنظیمات پنل می‌سازد و در پوشهٔ کاربر می‌نویسد."""
+    source = base or default_profile()
+    data = _deep_merge(source.data, overlay)
+    slug = re.sub(r"[^\w-]+", "-", str(name or "").strip().lower()).strip("-_")[:40]
+    slug = slug or "panel"
+    data.setdefault("meta", {})["name"] = slug
+    candidate = Profile(copy.deepcopy(data), name=slug)
+    candidate.validate()
+    target = USER_PROFILES_DIR / f"{slug}.toml"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(toml_dump(data), encoding="utf-8")
+    return target
 
 
 def load_profile(name_or_path: str | Path | None = None) -> Profile:

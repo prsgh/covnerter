@@ -76,6 +76,45 @@ def test_unknown_font_role_rejected(tmp_path):
         load_profile(bad)
 
 
+def test_save_profile_from_panel(tmp_path, monkeypatch):
+    import md2farsi.theme as theme
+
+    monkeypatch.setattr(theme, "USER_PROFILES_DIR", tmp_path)
+    overlay = {"fonts": {"persian": "Tahoma", "styles": {"table": "Shabnam"}}}
+    target = theme.save_profile("پنل من", overlay, base=load_profile("default"))
+    assert target.is_file()
+    saved = load_profile(target)
+    assert saved.style_font("table") == "Shabnam"
+    assert saved.style_font("body") == "Tahoma"
+    assert "panel" in target.stem or target.stem
+    names = theme.available_profiles()
+    assert target.stem in names
+
+
+def test_panel_settings_change_preview_and_styles(tmp_path):
+    from md2farsi.gui import _settings_overlay, render_html
+    from md2farsi.md_parse import parse_markdown
+    from md2farsi.theme import apply_overrides
+
+    overlay = _settings_overlay(
+        {"persian": "Tahoma", "size": 12, "line": 1.4, "styles": {"table": "Shabnam", "h1": "Sahel"}}
+    )
+    profile = apply_overrides(load_profile("default"), overlay)
+    assert profile.style_font("table") == "Shabnam"
+    assert profile.style_font("body") == "Tahoma"
+    assert profile.body_size == 12
+    html_out = render_html(parse_markdown("# تیتر\n\n| الف | ب |\n| --- | --- |\n| ۱ | ۲ |\n"), profile)
+    assert "Sahel" in html_out and "Shabnam" in html_out
+
+
+def test_panel_settings_reject_bad_role():
+    from md2farsi.gui import _settings_overlay
+    from md2farsi.theme import apply_overrides
+
+    with pytest.raises(ProfileError):
+        apply_overrides(load_profile("default"), _settings_overlay({"styles": {"nope": "X"}}))
+
+
 def test_cover_and_toc(tmp_path):
     out = tmp_path / "cover.docx"
     text = "---\ntitle: عنوان گزارش\nauthor: نویسنده\n---\n\n# بخش اول\n\nمتن\n"

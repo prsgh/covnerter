@@ -16,6 +16,7 @@
       </div>
     </div>
     <div class="actions">
+      <button id="settingsBtn" class="ghost" aria-controls="settingsDrawer" aria-expanded="false">تنظیمات استایل</button>
       <label class="file-btn">
         <input type="file" id="fileInput" accept=".md,.markdown,.txt" hidden>
         انتخاب فایل .md
@@ -78,6 +79,57 @@
       <div id="report" class="report hidden"></div>
     </section>
   </main>
+
+  <div id="drawerScrim" class="drawer-scrim hidden"></div>
+
+  <aside id="settingsDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-head">
+      <div>
+        <h2 id="drawerTitle">تنظیمات استایل</h2>
+        <p class="muted">فونت هر استایل را همین‌جا انتخاب کنید. خروجی Word فونت را از استایل می‌گیرد.</p>
+      </div>
+      <button id="closeSettings" class="icon-btn" title="بستن">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-note">
+        خالی بگذارید تا از استایل بالاتر ارث ببرد. فونتی که اینجا می‌نویسید باید روی سیستمی که سند را باز می‌کند نصب باشد.
+      </div>
+
+      <div class="settings-group">
+        <h3>متن</h3>
+        <div class="settings-row">
+          <label for="setPersian">فونت پایه</label>
+          <input id="setPersian" list="fontList" placeholder="Vazirmatn" spellcheck="false">
+        </div>
+        <div class="settings-row">
+          <label for="setSize">اندازهٔ متن (pt)</label>
+          <input id="setSize" type="number" min="6" max="30" step="0.5">
+        </div>
+        <div class="settings-row">
+          <label for="setLine">فاصلهٔ خط</label>
+          <input id="setLine" type="number" min="1" max="3" step="0.05">
+        </div>
+      </div>
+
+      <div id="styleGroups"></div>
+
+      <div class="settings-group save-group">
+        <h3>ذخیره به‌عنوان پروفایل</h3>
+        <div class="settings-row">
+          <label for="saveName">نام پروفایل</label>
+          <input id="saveName" placeholder="my-style" spellcheck="false" dir="ltr">
+        </div>
+        <div class="drawer-actions">
+          <button id="saveProfileBtn" class="primary">ذخیره در پروفایل‌ها</button>
+          <button id="resetSettingsBtn" class="ghost">بازگشت به پروفایل</button>
+        </div>
+        <p id="settingsStatus" class="muted"></p>
+      </div>
+
+      <datalist id="fontList"></datalist>
+    </div>
+  </aside>
 
   <script>window.MD2FARSI_TOKEN = "{{TOKEN}}";</script>
   <script src="/app.js"></script>
