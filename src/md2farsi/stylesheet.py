@@ -10,18 +10,19 @@ R_NS = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relations
 XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 
 
-def _font_rpr(profile: Profile) -> str:
-    persian = profile.persian_font
-    latin = profile.latin_font
+def _font_rpr(profile: Profile, role: str = "body") -> str:
+    """فونت‌های یک نقش: لاتین برای ascii، فونت نقش برای متن فارسی (cs)."""
+    cs = profile.style_font(role)
+    latin = profile.latin_font if role != "code" else cs
     return (
-        f'<w:rFonts w:ascii="{latin}" w:hAnsi="{latin}" w:cs="{persian}" '
+        f'<w:rFonts w:ascii="{latin}" w:hAnsi="{latin}" w:cs="{cs}" '
         f'w:eastAsia="{latin}"/>'
         f'<w:rtl/><w:lang w:val="en-US" w:bidi="fa-IR"/>'
     )
 
 
 def build_styles(profile: Profile) -> str:
-    persian = profile.persian_font
+    persian = profile.style_font("body")
     latin = profile.latin_font
     size = half_points(profile.body_size)
     line = int(round(profile.line_spacing * 240))
@@ -132,8 +133,9 @@ def build_styles(profile: Profile) -> str:
             ppr=f'<w:keepNext/><w:keepLines/><w:bidi/>'
             f'<w:spacing w:before="{before}" w:after="{after}" w:line="276" w:lineRule="auto"/>'
             f'<w:jc w:val="start"/><w:outlineLvl w:val="{level - 1}"/>',
-            rpr=f"{bold}<w:color w:val=\"{color}\"/><w:sz w:val=\"{hsize}\"/>"
-            f'<w:szCs w:val="{hsize}"/><w:rtl/>',
+            rpr=f"{_font_rpr(profile, f'h{level}')}{bold}"
+            f'<w:color w:val="{color}"/><w:sz w:val="{hsize}"/>'
+            f'<w:szCs w:val="{hsize}"/>',
             next_style="BodyText",
         )
 
@@ -145,8 +147,8 @@ def build_styles(profile: Profile) -> str:
         ppr='<w:bidi/><w:pBdr><w:right w:val="single" w:sz="18" w:space="8" w:color="B4C6E7"/></w:pBdr>'
         '<w:spacing w:before="80" w:after="80" w:line="312" w:lineRule="auto"/>'
         '<w:ind w:right="284" w:left="284"/><w:jc w:val="both"/>',
-        rpr=f'<w:color w:val="404040"/><w:sz w:val="{quote_size}"/>'
-        f'<w:szCs w:val="{quote_size}"/><w:i w:val="0"/><w:iCs w:val="0"/><w:rtl/>',
+        rpr=f'{_font_rpr(profile, "quote")}<w:i w:val="0"/><w:iCs w:val="0"/>'
+        f'<w:color w:val="404040"/><w:sz w:val="{quote_size}"/><w:szCs w:val="{quote_size}"/>',
     )
 
     # Code (LTR)
@@ -165,19 +167,34 @@ def build_styles(profile: Profile) -> str:
         qformat=False,
     )
 
+    # Code داخل متن (کاراکتر)
+    style(
+        "CodeChar",
+        "Code Char",
+        kind="character",
+        based_on=None,
+        rpr=f'<w:rFonts w:ascii="{code_font}" w:hAnsi="{code_font}" w:cs="{code_font}"/>'
+        f'<w:noProof/><w:sz w:val="{code_size}"/><w:szCs w:val="{code_size}"/>'
+        '<w:rtl w:val="0"/>'
+        '<w:shd w:val="clear" w:color="auto" w:fill="'
+        + color_hex(profile.get("code.fill"), "F4F5F7")
+        + '"/>',
+        qformat=False,
+    )
+
     # List paragraphs
     style(
         "ListParagraph",
         "List Paragraph",
         ppr='<w:bidi/><w:spacing w:after="60"/><w:contextualSpacing/><w:ind w:right="360" w:left="360"/>',
-        rpr="<w:rtl/>",
+        rpr=_font_rpr(profile, "list"),
     )
     style(
         "ListBullet",
         "List Bullet",
         ppr='<w:bidi/><w:contextualSpacing/><w:ind w:right="360" w:left="360"/>'
         '<w:jc w:val="both"/>',
-        rpr="<w:rtl/>",
+        rpr=_font_rpr(profile, "list"),
         next_style="ListBullet",
     )
     style(
@@ -185,8 +202,19 @@ def build_styles(profile: Profile) -> str:
         "List Number",
         ppr='<w:bidi/><w:contextualSpacing/><w:ind w:right="360" w:left="360"/>'
         '<w:jc w:val="both"/>',
-        rpr="<w:rtl/>",
+        rpr=_font_rpr(profile, "list"),
         next_style="ListNumber",
+    )
+
+    # متن داخل جدول
+    style(
+        "TableText",
+        "Table Text",
+        ppr='<w:bidi/><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/>'
+        '<w:jc w:val="start"/>',
+        rpr=_font_rpr(profile, "table"),
+        next_style="TableText",
+        qformat=False,
     )
 
     # Caption (شرح شکل / جدول)
@@ -195,8 +223,9 @@ def build_styles(profile: Profile) -> str:
         "Caption",
         "caption",
         ppr='<w:bidi/><w:spacing w:before="40" w:after="160"/><w:jc w:val="center"/>',
-        rpr=f'<w:color w:val="595959"/><w:sz w:val="{caption_size}"/>'
-        f'<w:szCs w:val="{caption_size}"/><w:i w:val="0"/><w:iCs w:val="0"/><w:rtl/>',
+        rpr=f'{_font_rpr(profile, "caption")}<w:i w:val="0"/><w:iCs w:val="0"/>'
+        f'<w:color w:val="595959"/><w:sz w:val="{caption_size}"/>'
+        f'<w:szCs w:val="{caption_size}"/>',
         qformat=False,
     )
 
@@ -215,14 +244,14 @@ def build_styles(profile: Profile) -> str:
         "Header",
         "header",
         ppr='<w:bidi/><w:jc w:val="center"/>',
-        rpr="<w:rtl/>",
+        rpr=_font_rpr(profile, "header"),
         qformat=False,
     )
     style(
         "Footer",
         "footer",
         ppr='<w:bidi/><w:jc w:val="center"/>',
-        rpr="<w:rtl/>",
+        rpr=_font_rpr(profile, "footer"),
         qformat=False,
     )
 
@@ -270,6 +299,32 @@ def build_styles(profile: Profile) -> str:
         + "".join(styles)
         + "</w:styles>"
     )
+
+
+def role_for_style(style_id: str) -> str:
+    """نقش فونت یک استایل از styleId آن (برای اسناد مرجع)."""
+    sid = (style_id or "").strip().lower()
+    if sid in ("code", "sourcecode", "htmlpreformatted"):
+        return "code"
+    if sid.startswith("heading"):
+        level = sid[len("heading"):]
+        if level.isdigit() and 1 <= int(level) <= 6:
+            return f"h{int(level)}"
+        return "heading"
+    mapping = {
+        "title": "title",
+        "subtitle": "subtitle",
+        "quote": "quote",
+        "caption": "caption",
+        "header": "header",
+        "footer": "footer",
+        "tabletext": "table",
+    }
+    if sid in mapping:
+        return mapping[sid]
+    if sid.startswith("list"):
+        return "list"
+    return "body"
 
 
 def build_numbering(profile: Profile) -> str:
@@ -365,7 +420,6 @@ def patch_styles_rtl(raw: bytes, profile: Profile) -> bytes:
             element.set(w(key), value)
         return element
 
-    persian = profile.persian_font
     latin = profile.latin_font
     body_half = half_points(profile.body_size)
 
@@ -382,7 +436,7 @@ def patch_styles_rtl(raw: bytes, profile: Profile) -> bytes:
     if rpr is None:
         rpr = etree.SubElement(rpr_default, w("rPr"))
     fonts_el = ensure(rpr, "rFonts")
-    fonts_el.set(w("cs"), persian)
+    fonts_el.set(w("cs"), profile.style_font("body"))
     fonts_el.set(w("ascii"), latin)
     fonts_el.set(w("hAnsi"), latin)
     ensure(rpr, "rtl")
@@ -431,11 +485,12 @@ def patch_styles_rtl(raw: bytes, profile: Profile) -> bytes:
         r = sub(style, "rPr")
         if r is None:
             r = etree.SubElement(style, w("rPr"))
+        role_font = profile.style_font(role_for_style(style_id))
         fonts_el = ensure(r, "rFonts")
-        fonts_el.set(w("cs"), profile.mono_font if is_code else persian)
+        fonts_el.set(w("cs"), role_font)
         if is_code:
-            fonts_el.set(w("ascii"), profile.mono_font)
-            fonts_el.set(w("hAnsi"), profile.mono_font)
+            fonts_el.set(w("ascii"), role_font)
+            fonts_el.set(w("hAnsi"), role_font)
         ensure(r, "szCs", {"val": str(body_half)})
         rtl_el = sub(r, "rtl")
         if rtl_el is None:

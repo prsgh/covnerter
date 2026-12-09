@@ -116,7 +116,7 @@ def render_html(document: ir.Document, profile=None) -> str:
         blocks.append(render_block(block))
 
     body = "\n".join(blocks) or "<p class='empty'>متنی برای پیش‌نمایش نیست.</p>"
-    font = html.escape(profile.persian_font)
+    font = html.escape(profile.style_font("body"))
     size = profile.body_size
     line = profile.line_spacing
     return (

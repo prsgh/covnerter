@@ -53,6 +53,7 @@ DEFAULTS: dict[str, Any] = {
         "mono": "Cascadia Mono",
         "size": 11.5,
         "line": 1.5,
+        "styles": {},
         "embed": {"enabled": True, "variants": ["Regular", "Bold", "Medium", "SemiBold"]},
     },
     "paragraph": {
@@ -86,6 +87,28 @@ DEFAULTS: dict[str, Any] = {
 _VALID_DIGITS = {"persian", "latn"}
 _VALID_ZWNJ = {"off", "safe", "full"}
 _VALID_ALIGN = {"justify", "right", "left"}
+
+# نقش‌هایی که فونت جدا می‌گیرند؛ کلید همان نام در [fonts.styles] است.
+FONT_ROLES = (
+    "body",
+    "title",
+    "subtitle",
+    "heading",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "quote",
+    "code",
+    "caption",
+    "table",
+    "list",
+    "header",
+    "footer",
+)
+HEADING_ROLES = ("h1", "h2", "h3", "h4", "h5", "h6")
 
 
 class ProfileError(ValueError):
@@ -137,6 +160,37 @@ class Profile:
     def line_spacing(self) -> float:
         return float(self.get("fonts.line", 1.5))
 
+    def style_font(self, role: str) -> str:
+        """فونت یک نقش (استایل) را برمی‌گرداند.
+
+        ترتیب: [fonts.styles.<role>] ← [fonts.styles.heading] (فقط تیترها)
+        ← نقش پیش‌فرض (code: mono، بقیه: persian).
+        """
+        role = role.strip().lower()
+        mapping = self.get("fonts.styles", {})
+        if isinstance(mapping, dict):
+            for key in (role, "heading" if role in HEADING_ROLES else None):
+                if not key:
+                    continue
+                value = mapping.get(key)
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
+        if role == "code":
+            return self.mono_font
+        return self.persian_font
+
+    def style_fonts(self) -> dict[str, str]:
+        """نگاشت نقش ← فونت، برای نمایش و ساخت استایل‌ها."""
+        return {role: self.style_font(role) for role in FONT_ROLES}
+
+    def font_families(self) -> list[str]:
+        """همهٔ خانواده‌های فونتِ استفاده‌شده، بدون تکرار."""
+        names: list[str] = []
+        for font in list(self.style_fonts().values()) + [self.latin_font]:
+            if font and font not in names:
+                names.append(font)
+        return names
+
     def heading(self, level: int) -> dict[str, Any]:
         key = f"h{max(1, min(6, level))}"
         return dict(self.get("headings." + key, DEFAULTS["headings"][key]))
@@ -158,6 +212,16 @@ class Profile:
             [float(item) for item in margins]
         except (TypeError, ValueError) as exc:
             raise ProfileError("page.margins_cm باید عددی باشد") from exc
+        styles = self.get("fonts.styles", {})
+        if styles is not None and not isinstance(styles, dict):
+            raise ProfileError("fonts.styles باید جدول باشد: [fonts.styles]")
+        for key, value in (styles or {}).items():
+            if key not in FONT_ROLES:
+                raise ProfileError(
+                    f"نقش نامعتبر در fonts.styles: {key!r} (مجاز: {', '.join(FONT_ROLES)})"
+                )
+            if not isinstance(value, str) or not value.strip():
+                raise ProfileError(f"fonts.styles.{key} باید نام فونت باشد")
         if self.get("page.size") not in ("A4", "A5", "Letter"):
             raise ProfileError("page.size فقط A4، A5 یا Letter است")
 
@@ -225,6 +289,16 @@ latin = "Times New Roman"
 mono = "Cascadia Mono"
 size = 11.5
 line = 1.5
+
+# فونت هر استایل را جدا تعیین کنید. هر کلیدی که نباشد، persian را می‌گیرد.
+# نقش‌های مجاز: body, title, subtitle, heading, h1..h6, quote, code,
+#              caption, table, list, header, footer
+[fonts.styles]
+body = "Vazirmatn"
+heading = "Vazirmatn"
+quote = "Vazirmatn"
+table = "Vazirmatn"
+caption = "Vazirmatn"
 
 [fonts.embed]
 enabled = true

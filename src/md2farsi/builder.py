@@ -140,9 +140,7 @@ class DocBuilder:
         self._set_ppr(paragraph, '<w:pStyle w:val="Footer"/><w:bidi/><w:jc w:val="center"/>')
         paragraph._p.append(
             parse_xml(
-                f'<w:r {NSDECL}><w:rPr><w:rFonts w:ascii="{esc(self.profile.latin_font)}" '
-                f'w:hAnsi="{esc(self.profile.latin_font)}" w:cs="{esc(self.profile.persian_font)}"/>'
-                '<w:sz w:val="18"/><w:szCs w:val="18"/><w:rtl/></w:rPr>'
+                f'<w:r {NSDECL}><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:rtl/></w:rPr>'
                 '<w:fldChar w:fldCharType="begin"/></w:r>'
             )
         )
@@ -198,40 +196,35 @@ class DocBuilder:
         strike: bool = False,
         lang_bidi: bool = True,
     ):
-        if mono:
-            font = self.profile.mono_font
-            fonts = f'<w:rFonts w:ascii="{esc(font)}" w:hAnsi="{esc(font)}" w:cs="{esc(font)}"/>'
-        else:
-            fonts = (
-                f'<w:rFonts w:ascii="{esc(self.profile.latin_font)}" '
-                f'w:hAnsi="{esc(self.profile.latin_font)}" '
-                f'w:cs="{esc(self.profile.persian_font)}"/>'
-            )
-        parts = [fonts]
+        """فرمت مستقیم یک run.
+
+        عمداً هیچ ``w:rFonts`` نمی‌نویسیم: فونت از استایل می‌آید. اگر روی run
+        فونت بنویسیم، تغییر فونت استایل در Word هیچ اثری ندارد.
+        """
+        parts: list[str] = []
         if link:
             parts.append('<w:rStyle w:val="Hyperlink"/>')
+        elif mono:
+            parts.append('<w:rStyle w:val="CodeChar"/>')
         if bold:
             parts.append("<w:b/><w:bCs/>")
         if italic:
             parts.append("<w:i/><w:iCs/>")
         if strike:
             parts.append("<w:strike/>")
-        if mono:
-            parts.append("<w:noProof/>")
-        if color:
-            parts.append(f'<w:color w:val="{color_hex(color)}"/>')
-        if size is None:
-            size = self.profile.body_size
-        half = half_points(size)
-        parts.append(f'<w:sz w:val="{half}"/><w:szCs w:val="{half}"/>')
-        if link:
-            parts.append('<w:u w:val="single"/>')
         if code_shade:
             parts.append(
                 '<w:shd w:val="clear" w:color="auto" w:fill="'
                 + color_hex(self.profile.get("code.fill"), "F1F2F4")
                 + '"/>'
             )
+        if color:
+            parts.append(f'<w:color w:val="{color_hex(color)}"/>')
+        if size is not None:
+            half = half_points(size)
+            parts.append(f'<w:sz w:val="{half}"/><w:szCs w:val="{half}"/>')
+        if link:
+            parts.append('<w:u w:val="single"/>')
         if superscript:
             parts.append('<w:vertAlign w:val="superscript"/>')
         if rtl:
@@ -278,11 +271,7 @@ class DocBuilder:
                 self._write_inline_image(paragraph, inline)
             elif inline.kind == "code":
                 text = normalize_text(inline.text, canonical=False, zwnj="off", digits="off").text
-                self._append_run(
-                    paragraph,
-                    text,
-                    self._rpr(rtl=False, mono=True, code_shade=True, size=self.profile.body_size - 1),
-                )
+                self._append_run(paragraph, text, self._rpr(rtl=False, mono=True))
             elif inline.kind == "br":
                 self._append_break(paragraph)
             elif inline.kind == "footnote":
@@ -454,9 +443,8 @@ class DocBuilder:
             f'<w:outlineLvl w:val="{level - 1}"/>'
             f'<w:jc w:val="{jc_value("right")}"/>',
         )
-        config = self.profile.heading(level)
-        size = float(config.get("size", self.profile.body_size + 4))
-        color = color_hex(config.get("color"), "1F3864")
+        # اندازه، رنگ و فونت تیتر از استایل HeadingN می‌آید تا در Word قابل
+        # تغییر باشد؛ روی run چیزی جز جهت و تأکید نوشته نمی‌شود.
         for inline in block.inlines:
             if inline.kind == "image":
                 continue
@@ -467,10 +455,10 @@ class DocBuilder:
                 self._append_run(
                     paragraph,
                     segment,
-                    self._rpr(rtl=is_rtl, bold=True, italic=inline.italic, color=color, size=size),
+                    self._rpr(rtl=is_rtl, italic=inline.italic),
                 )
         if not block.inlines:
-            self._append_run(paragraph, "‌", self._rpr(rtl=True, size=size))
+            self._append_run(paragraph, "‌", self._rpr(rtl=True))
 
     def _render_code(self, block: ir.CodeBlock) -> None:
         paragraph = self._new_paragraph(
@@ -479,7 +467,7 @@ class DocBuilder:
             '<w:ind w:left="170" w:right="170"/><w:jc w:val="left"/>'
         )
         lines = block.text.split("\n") if block.text else [""]
-        rpr = self._rpr(rtl=False, mono=True, size=max(8.0, self.profile.body_size - 1.5))
+        rpr = self._rpr(rtl=False)
         for index, line in enumerate(lines):
             if index:
                 self._append_break(paragraph)
@@ -598,7 +586,8 @@ class DocBuilder:
         )
         self._set_ppr(
             paragraph,
-            f'<w:bidi/><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/>'
+            '<w:pStyle w:val="TableText"/><w:bidi/>'
+            '<w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/>'
             f'<w:jc w:val="{jc}"/>',
         )
         for inline in inlines:
@@ -645,11 +634,7 @@ class DocBuilder:
                 '<w:jc w:val="center"/>'
             )
             for segment, is_rtl in split_runs(self._norm(block.alt)):
-                self._append_run(
-                    paragraph=caption,
-                    text=segment,
-                    rpr=self._rpr(rtl=is_rtl, size=max(8.0, self.profile.body_size - 1.5)),
-                )
+                self._append_run(paragraph=caption, text=segment, rpr=self._rpr(rtl=is_rtl))
 
     def _render_footnotes_block(self, block: ir.Footnotes) -> None:
         items = {key: inlines for key, inlines in block.items}
@@ -683,15 +668,11 @@ class DocBuilder:
             '<w:jc w:val="center"/>'
         )
         for segment, is_rtl in split_runs(self._norm(title)):
-            self._append_run(
-                title_p,
-                segment,
-                self._rpr(rtl=is_rtl, bold=True, color="1F3864", size=self.profile.body_size + 10),
-            )
+            self._append_run(title_p, segment, self._rpr(rtl=is_rtl))
         if document.subtitle:
             subtitle = self._new_paragraph('<w:pStyle w:val="Subtitle"/><w:bidi/><w:jc w:val="center"/>')
             for segment, is_rtl in split_runs(self._norm(document.subtitle)):
-                self._append_run(subtitle, segment, self._rpr(rtl=is_rtl, size=self.profile.body_size + 3))
+                self._append_run(subtitle, segment, self._rpr(rtl=is_rtl))
         for line in (document.author, document.date):
             if not line:
                 continue

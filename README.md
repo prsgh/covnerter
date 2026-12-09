@@ -64,7 +64,33 @@ md2farsi.cmd profiles init-profile my.toml
 md2farsi.cmd convert doc.md --profile my.toml
 ```
 
-کلیدهای اصلی پروفایل: `page` (سایز/حاشیه)، `fonts` (فارسی/لاتین/مونو/اندازه/فاصلهٔ خط)، `fonts.embed.enabled`، `paragraph` (تراز، فاصله، تورفتگی خط اول)، `numerals.digits`، `normalize` (نیم‌فاصله/ارقام/گیومه)، `headings.h1..h6`، `cover.enabled`، `toc.enabled`، `table`.
+کلیدهای اصلی پروفایل: `page` (سایز/حاشیه)، `fonts` (فارسی/لاتین/مونو/اندازه/فاصلهٔ خط)، `fonts.styles`، `fonts.embed.enabled`، `paragraph` (تراز، فاصله، تورفتگی خط اول)، `numerals.digits`، `normalize` (نیم‌فاصله/ارقام/گیومه)، `headings.h1..h6`، `cover.enabled`، `toc.enabled`، `table`.
+
+### فونت هر استایل
+
+فونت هر استایل را جدا در `[fonts.styles]` بگذارید. هر کلیدی که نباشد، مقدار `fonts.persian` را می‌گیرد.
+
+```toml
+[fonts.styles]
+body = "Vazirmatn"    # متن، جدول پیش‌فرض
+heading = "Vazirmatn" # همهٔ تیترها
+h1 = "Sahel"          # فقط تیتر یک (بر heading اولویت دارد)
+quote = "Vazirmatn"
+table = "Shabnam"     # متن داخل جدول
+caption = "Vazirmatn"
+code = "Cascadia Mono"
+title = "Vazirmatn"
+subtitle = "Vazirmatn"
+list = "Vazirmatn"
+header = "Vazirmatn"
+footer = "Vazirmatn"
+```
+
+نقش‌های مجاز: `body`، `title`، `subtitle`، `heading`، `h1`..`h6`، `quote`، `code`، `caption`، `table`، `list`، `header`، `footer`.
+نام نادرست در این جدول خطا می‌دهد تا تایپی بی‌صدا نماند.
+
+متن سند دیگر `w:rFonts` مستقیم ندارد؛ فونت فقط از استایل می‌آید. پس اگر در Word فونت `Heading 1` یا `Body Text` را عوض کنید، همهٔ آن متن عوض می‌شود.
+فونتِ جاسازی‌شده فقط وقتی در فایل گذاشته می‌شود که سند واقعاً از وزیرمتن استفاده کند.
 
 ## چه چیزی درست انجام می‌شود
 
@@ -150,6 +176,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-exe.ps1
 | `v1.0.0` | نسخهٔ پایه: خط لولهٔ کامل تبدیل، CLI، رابط وب، تست‌ها |
 | `v1.0.1` | اصلاح چینش تیترها و جهت جدول‌ها در Word |
 | `v1.1.0` | خروجی اجرایی `md2farsi.exe`: دوبار کلیک = رابط وب، رها کردن فایل = تبدیل |
+| `v1.2.0` | فونت جدا برای هر استایل (`[fonts.styles]`)؛ فونت فقط از استایل می‌آید |
 
 ```bash
 git tag                  # فهرست نسخه‌ها

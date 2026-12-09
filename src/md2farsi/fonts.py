@@ -203,17 +203,19 @@ def new_font_key() -> str:
     return "{" + str(uuid.uuid5(uuid.NAMESPACE_URL, "md2farsi/vazirmatn")).upper() + "}"
 
 
-def build_font_table(family: str, embedded: dict[str, str]) -> str:
+def build_font_table(
+    family: str, embedded: dict[str, str], *, others: tuple[str, ...] | list[str] = ()
+) -> str:
     """fontTable.xml با ارجاع به فونت‌های جاسازی‌شده.
 
-    ``embedded``: نگاشت variant → fontKey.
+    ``embedded``: نگاشت variant → fontKey. ``others``: فونت‌های دیگری که سند
+    به کار می‌برد و باید در جدول فونت ثبت شوند.
     """
-    entries = [
-        ("Vazirmatn", family, embedded),
-        ("Times New Roman", "Times New Roman", {}),
-        ("Cascadia Mono", "Cascadia Mono", {}),
-        ("Segoe UI Symbol", "Segoe UI Symbol", {}),
-    ]
+    names = [family]
+    for name in list(others) + ["Times New Roman", "Cascadia Mono", "Segoe UI Symbol"]:
+        if name and name not in names:
+            names.append(name)
+    entries = [(name, name, embedded if name == family else {}) for name in names]
     fonts_xml: list[str] = []
     for name, display, keys in entries:
         parts = [f'<w:font w:name="{display}">']

@@ -48,6 +48,34 @@ def test_profile_fonts_reach_styles(tmp_path):
     assert '<w:spacing w:before="0" w:after="0" w:line="432"' in styles
 
 
+def test_per_style_fonts(tmp_path):
+    profile = tmp_path / "fonts.toml"
+    profile.write_text(
+        '[fonts.styles]\nheading = "IRANYekanX"\nh1 = "Sahel"\ntable = "Shabnam"\n',
+        encoding="utf-8",
+    )
+    source = tmp_path / "doc.md"
+    source.write_text("# تیتر\n\nمتن\n\n| الف | ب |\n| --- | --- |\n| ۱ | ۲ |\n", encoding="utf-8")
+    out = tmp_path / "out.docx"
+    convert(source, out, profile=str(profile), options={"embed_fonts": False})
+    with zipfile.ZipFile(out) as archive:
+        styles = archive.read("word/styles.xml").decode("utf-8")
+        document = archive.read("word/document.xml").decode("utf-8")
+    assert 'w:styleId="Heading1"' in styles
+    assert 'w:cs="Sahel"' in styles  # h1 بر heading اولویت دارد
+    assert 'w:cs="IRANYekanX"' in styles  # h2 از heading
+    assert 'w:cs="Shabnam"' in styles  # TableText
+    # runها فونت نمی‌نویسند تا استایل حاکم باشد
+    assert "w:rFonts" not in document
+
+
+def test_unknown_font_role_rejected(tmp_path):
+    bad = tmp_path / "bad.toml"
+    bad.write_text('[fonts.styles]\nnope = "X"\n', encoding="utf-8")
+    with pytest.raises(ProfileError):
+        load_profile(bad)
+
+
 def test_cover_and_toc(tmp_path):
     out = tmp_path / "cover.docx"
     text = "---\ntitle: عنوان گزارش\nauthor: نویسنده\n---\n\n# بخش اول\n\nمتن\n"

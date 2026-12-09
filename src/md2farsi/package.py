@@ -110,6 +110,9 @@ def _ensure_relationship(entries: dict[str, bytes], rel_path: str, rel_type: str
 
 def _embed_fonts(entries: dict[str, bytes], profile: Profile, warnings: list[str]) -> bool:
     """پارت‌های فونت را با مبهم‌سازی OOXML اضافه می‌کند."""
+    if fonts_mod.FONT_FAMILY not in profile.font_families():
+        # سند از فونت وزیرمتن استفاده نمی‌کند؛ جاسازی آن فقط حجم اضافه است.
+        return False
     variants = [variant for variant in ("Regular", "Bold") if variant in fonts_mod.DEFAULT_VARIANTS]
     files = fonts_mod.ensure_fonts(variants, warnings=warnings, quiet=True)
     if not files or "Regular" not in files:
@@ -130,7 +133,7 @@ def _embed_fonts(entries: dict[str, bytes], profile: Profile, warnings: list[str
     if not embedded:
         return False
     entries["word/fontTable.xml"] = fonts_mod.build_font_table(
-        profile.persian_font, embedded
+        fonts_mod.FONT_FAMILY, embedded, others=profile.font_families()
     ).encode("utf-8")
     entries["word/_rels/fontTable.xml.rels"] = fonts_mod.build_font_table_rels(embedded).encode("utf-8")
     _ensure_relationship(
@@ -174,7 +177,7 @@ def finalize(
         embedded_ok = _embed_fonts(entries, profile, warnings)
     if not embedded_ok:
         entries["word/fontTable.xml"] = fonts_mod.build_font_table(
-            profile.persian_font, {}
+            profile.persian_font, {}, others=profile.font_families()
         ).encode("utf-8")
         entries.pop("word/_rels/fontTable.xml.rels", None)
 
