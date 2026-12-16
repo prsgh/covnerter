@@ -115,7 +115,7 @@ def _embed_fonts(
         # سند از فونت وزیرمتن استفاده نمی‌کند؛ جاسازی آن فقط حجم اضافه است.
         return False
     variants = [variant for variant in ("Regular", "Bold") if variant in fonts_mod.DEFAULT_VARIANTS]
-    files = fonts_mod.ensure_fonts(variants, warnings=warnings, quiet=True)
+    files = fonts_mod.ensure_fonts(variants, warnings=warnings, warning_items=warning_items, quiet=True)
     if not files or "Regular" not in files:
         return False
 

@@ -59,7 +59,7 @@ DEFAULTS: dict[str, Any] = {
         "size": 11.5,
         "line": 1.5,
         "styles": {},
-        "embed": {"enabled": True, "variants": ["Regular", "Bold", "Medium", "SemiBold"]},
+        "embed": {"enabled": True, "variants": ["Regular", "Bold"]},
     },
     "paragraph": {
         "align": "justify",
@@ -342,6 +342,7 @@ caption = "Vazirmatn"
 
 [fonts.embed]
 enabled = true
+variants = ["Regular", "Bold"]
 
 [paragraph]
 align = "justify"
