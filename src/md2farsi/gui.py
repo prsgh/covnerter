@@ -16,68 +16,22 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .md_parse import parse_markdown
 from .preview import render_html as render_html
-from .style_registry import ROLE_LABELS as STYLE_ROLE_LABELS
+from .service import (
+    build_state,
+    convert_to_bytes,
+    render_preview,
+)
+from .service import settings_overlay as _settings_overlay
 from .theme import (
-    FONT_ROLES,
     ProfileError,
-    apply_overrides,
     available_profiles,
-    load_profile,
     save_profile,
 )
 
 ASSETS_DIR = Path(__file__).resolve().parent / "gui_assets"
 MAX_BODY = 12 * 1024 * 1024
 SESSION_TOKEN = secrets.token_urlsafe(24)
-CACHE_DIR: Path | None = None
-
-
-# ------------------------------------------------------------------ settings
-def _settings_overlay(raw: object) -> dict:
-    """تنظیمات پنل را به جدول پروفایل (فقط fonts) تبدیل می‌کند."""
-    if not isinstance(raw, dict):
-        return {}
-    fonts: dict = {}
-    persian = raw.get("persian")
-    if isinstance(persian, str) and persian.strip():
-        fonts["persian"] = persian.strip()[:80]
-    for key, low, high in (("size", 6.0, 30.0), ("line", 1.0, 3.0)):
-        raw_value = raw.get(key)
-        if raw_value is None:
-            continue
-        try:
-            value = round(float(raw_value), 2)
-        except (TypeError, ValueError):
-            continue
-        if low <= value <= high:
-            fonts[key] = value
-    styles = raw.get("styles")
-    if isinstance(styles, dict):
-        clean = {
-            str(role).strip().lower(): str(font).strip()[:80]
-            for role, font in styles.items()
-            if isinstance(font, str) and font.strip()
-        }
-        if clean:
-            fonts["styles"] = clean
-    return {"fonts": fonts} if fonts else {}
-
-
-def _profile_settings(profile) -> dict:
-    explicit = profile.get("fonts.styles", {}) or {}
-    if not isinstance(explicit, dict):
-        explicit = {}
-    return {
-        "persian": profile.persian_font,
-        "size": profile.body_size,
-        "line": profile.line_spacing,
-        "styles": {role: str(explicit[role]) for role in FONT_ROLES if role in explicit},
-        "resolved": profile.style_fonts(),
-        "labels": dict(STYLE_ROLE_LABELS),
-        "roles": list(FONT_ROLES),
-    }
 
 
 def _installed_fonts() -> list[str]:
@@ -120,16 +74,6 @@ def _installed_fonts() -> list[str]:
             for file in folder.glob("*.ttf"):
                 names.add(file.stem.split("-")[0])
     return sorted(names, key=lambda item: item.lower())
-
-
-def _cache_dir() -> Path:
-    global CACHE_DIR
-    if CACHE_DIR is None:
-        from .theme import PROJECT_ROOT
-
-        CACHE_DIR = PROJECT_ROOT / ".cache" / "gui"
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    return CACHE_DIR
 
 
 # ------------------------------------------------------------------ server
@@ -203,19 +147,11 @@ class Handler(BaseHTTPRequestHandler):
             query = urllib.parse.parse_qs(parsed.query)
             name = (query.get("profile") or ["default"])[0] or "default"
             try:
-                profile = load_profile(name)
+                state = build_state(name, fonts=_installed_fonts())
             except ProfileError as exc:
                 self._json(400, {"error": str(exc)})
                 return
-            self._json(
-                200,
-                {
-                    "profiles": available_profiles() or ["default"],
-                    "fonts": _installed_fonts(),
-                    "settings": _profile_settings(profile),
-                    "name": profile.name,
-                },
-            )
+            self._json(200, state)
             return
         self._send(404, "صفحه پیدا نشد.".encode(), "text/plain; charset=utf-8")
 
@@ -243,10 +179,9 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/preview":
             try:
-                profile = apply_overrides(load_profile(profile_name), _settings_overlay(settings))
-                document = parse_markdown(markdown)
-                self._json(200, {"html": render_html(document, profile)})
-            except ProfileError as exc:
+                rendered = render_preview(markdown, profile=profile_name, settings=settings)
+                self._json(200, {"html": rendered})
+            except (ProfileError, ValueError) as exc:
                 self._json(400, {"error": str(exc)})
             return
 
@@ -256,6 +191,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": "یک نام برای پروفایل بدهید."})
                 return
             try:
+                from .theme import load_profile
+
                 base = load_profile(profile_name)
                 target = save_profile(name, _settings_overlay(settings), base=base)
             except (ProfileError, OSError) as exc:
@@ -269,36 +206,28 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/convert":
             name = _safe_name(str(payload.get("filename") or "document.md"))
-            try:
-                profile_obj = apply_overrides(load_profile(profile_name), _settings_overlay(settings))
-            except ProfileError as exc:
-                self._json(400, {"error": str(exc)})
-                return
             reference = payload.get("reference")
-            temp_dir = Path(tempfile.mkdtemp(dir=str(_cache_dir())))
+            temp_dir = Path(tempfile.mkdtemp(prefix="md2farsi-gui-"))
             try:
                 reference_path = None
                 if reference:
                     reference_path = temp_dir / "reference.docx"
                     reference_path.write_bytes(base64.b64decode(reference))
-                target = temp_dir / "out.docx"
-                result = convert_text_safe(
+                output = convert_to_bytes(
                     markdown,
-                    target,
-                    profile=profile_obj,
+                    profile=profile_name,
+                    settings=settings,
                     options=options,
-                    base_dir=temp_dir,
                     reference_docx=reference_path,
                 )
-                data = target.read_bytes()
                 download_name = urllib.parse.quote(name.replace(".md", "") + ".docx")
                 self._send(
                     200,
-                    data,
+                    output.data,
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     {
                         "Content-Disposition": f"attachment; filename*=UTF-8''{download_name}",
-                        "X-Report": _report_header(result),
+                        "X-Report": _report_header(output.result),
                     },
                 )
             except (ProfileError, ValueError, RuntimeError, OSError) as exc:
@@ -308,19 +237,6 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         self._json(404, {"error": "مسیر API پیدا نشد."})
-
-
-def convert_text_safe(markdown, target, *, profile, options, base_dir, reference_docx=None):
-    from . import convert_text
-
-    return convert_text(
-        markdown,
-        target,
-        profile=profile,
-        reference_docx=reference_docx,
-        options=options,
-        base_dir=base_dir,
-    )
 
 
 def _report_header(result) -> str:
