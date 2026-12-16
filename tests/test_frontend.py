@@ -99,6 +99,18 @@ def test_frontend_has_mobile_keyboard_and_reduced_motion_styles():
     assert "aria-live=\"polite\"" in HTML
 
 
+def test_frontend_uses_readable_ui_font_sizes():
+    assert "font-size: 12px" not in CSS
+    assert "font-size: 16px" in CSS
+    assert "font-size: 14.5px" in CSS
+    preview_block = CSS.split(".preview-area {", 1)[1].split("}", 1)[0]
+    assert "font-size: 17px" in preview_block
+    textarea_block = CSS.split("textarea {", 1)[1].split("}", 1)[0]
+    assert "font-size: 16px" in textarea_block
+    controls_block = CSS.split(".controls {", 1)[1].split("}", 1)[0]
+    assert "font-size: 14.5px" in controls_block
+
+
 def test_sample_and_feedback_copy_exist():
     assert "نمونهٔ تبدیل مارک‌داون فارسی" in JS
     assert "این خروجی چقدر به کارتان آمد؟" in HTML
