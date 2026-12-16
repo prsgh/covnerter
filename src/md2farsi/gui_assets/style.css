@@ -26,6 +26,19 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 body {
   margin: 0;
@@ -62,7 +75,7 @@ body {
   font-size: 16px;
 }
 
-.actions { display: flex; align-items: center; gap: 8px; }
+.actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 button, .file-btn {
   font-family: inherit;
@@ -76,7 +89,18 @@ button, .file-btn {
   transition: background .15s, border-color .15s;
 }
 
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
 button:hover, .file-btn:hover { background: var(--accent-soft); border-color: #c3d2e8; }
+button:focus-visible, .file-btn:focus-within, select:focus-visible, textarea:focus-visible, input:focus-visible {
+  outline: 3px solid #9bb8e2;
+  outline-offset: 2px;
+}
 
 button.primary {
   background: var(--accent);
@@ -88,7 +112,7 @@ button.primary:hover { background: #2a4a80; }
 button:disabled { opacity: .55; cursor: progress; }
 button.ghost { background: transparent; }
 button.ghost:hover { background: var(--accent-soft); }
-.file-btn.small { font-size: 12px; padding: 6px 10px; }
+.file-btn.small, button.small { font-size: 12px; padding: 6px 10px; }
 
 .icon-btn {
   padding: 4px 8px;
@@ -240,13 +264,17 @@ textarea {
 textarea:focus { outline: 2px solid var(--accent-soft); border-color: #b8c8e0; }
 
 .dropzone {
+  display: block;
   border: 1px dashed var(--line);
   border-radius: 8px;
   padding: 10px;
   text-align: center;
   color: var(--muted);
   font-size: 12px;
+  cursor: pointer;
 }
+
+.dropzone:focus-within, .dropzone:hover { border-color: #b8c8e0; }
 
 .dropzone.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
@@ -326,3 +354,93 @@ select {
 .report .ok { color: var(--ok); }
 .report .warn { color: var(--warn); }
 .report .err { color: var(--err); }
+
+/* ---------- MVP additions: privacy, progress, funnel, mobile ---------- */
+.privacy-bar {
+  margin: 12px 20px 0;
+  padding: 10px 14px;
+  border: 1px solid #cbe3d5;
+  border-radius: 10px;
+  background: #eef7f1;
+  color: #24523d;
+  font-size: 12.5px;
+  line-height: 1.85;
+}
+
+.progress {
+  position: relative;
+  height: 6px;
+  margin: 10px 20px 0;
+  border-radius: 999px;
+  background: #e3ebf5;
+  overflow: hidden;
+}
+
+.progress-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 38%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7fa6d9, #1f3864);
+  animation: progress-slide 1.15s ease-in-out infinite;
+}
+
+@keyframes progress-slide {
+  from { left: -40%; }
+  to { left: 104%; }
+}
+
+.followup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fbfcfd;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.feedback-box, .pdf-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.feedback-options { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.report, .preview-area, .privacy-bar { overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar { animation: none; left: 31%; }
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
+
+@media (max-width: 720px) {
+  .topbar { padding: 10px 12px; align-items: flex-start; }
+  .brand { gap: 10px; }
+  .brand .sub { display: none; }
+  .actions { width: 100%; gap: 6px; }
+  .actions > button, .actions > .file-btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+  .privacy-bar { margin: 10px 12px 0; padding: 9px 11px; }
+  .progress { margin: 8px 12px 0; }
+  .layout { padding: 10px 12px 20px; gap: 10px; }
+  .pane { padding: 10px; border-radius: 10px; min-height: 0; }
+  textarea { min-height: 220px; font-size: 14px; line-height: 1.8; }
+  .preview-area { min-height: 220px; max-height: none; padding: 12px; }
+  .controls { gap: 8px 12px; }
+  .controls label { flex-wrap: wrap; }
+  select { min-height: 36px; }
+  .icon-btn { min-width: 36px; min-height: 36px; }
+  .drawer { width: 100vw; max-width: 100vw; border-right: 0; }
+  .settings-row { grid-template-columns: 1fr 1.1fr auto; }
+}

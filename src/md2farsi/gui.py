@@ -34,6 +34,13 @@ from .theme import (
 ASSETS_DIR = Path(__file__).resolve().parent / "gui_assets"
 MAX_BODY = 12 * 1024 * 1024
 SESSION_TOKEN = secrets.token_urlsafe(24)
+LOCAL_FEATURES: dict[str, bool] = {
+    "web": False,
+    "save_profile": True,
+    "reference_docx": True,
+    "events": False,
+    "feedback": False,
+}
 
 
 def _installed_fonts() -> list[str]:
@@ -153,6 +160,7 @@ class Handler(BaseHTTPRequestHandler):
             except ProfileError as exc:
                 self._json(400, {"error": str(exc)})
                 return
+            state["features"] = dict(LOCAL_FEATURES)
             self._json(200, state)
             return
         self._send(404, "صفحه پیدا نشد.".encode(), "text/plain; charset=utf-8")

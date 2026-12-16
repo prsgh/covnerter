@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
   <meta name="md2farsi-token" content="{{TOKEN}}">
   <title>md2farsi — تبدیل مارک‌داون به Word فارسی</title>
   <link rel="stylesheet" href="/style.css">
@@ -10,31 +11,40 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="logo">md</span>
+      <span class="logo" aria-hidden="true">md</span>
       <div>
         <h1>md2farsi</h1>
         <p class="sub">مارک‌داون ← Word فارسی، با راست‌به‌چپ و فونت درست</p>
       </div>
     </div>
     <div class="actions">
-      <button id="settingsBtn" class="ghost" aria-controls="settingsDrawer" aria-expanded="false">تنظیمات استایل</button>
+      <button id="sampleBtn" class="ghost" type="button">نمونهٔ آماده</button>
+      <button id="settingsBtn" class="ghost" type="button" aria-controls="settingsDrawer" aria-expanded="false">تنظیمات استایل</button>
       <label class="file-btn">
-        <input type="file" id="fileInput" accept=".md,.markdown,.txt" hidden>
+        <input type="file" id="fileInput" class="visually-hidden" accept=".md,.markdown,.txt">
         انتخاب فایل .md
       </label>
-      <button id="convertBtn" class="primary">تبدیل و دانلود docx</button>
+      <button id="convertBtn" class="primary" type="button">تبدیل و دانلود docx</button>
     </div>
   </header>
 
+  <div id="progress" class="progress" role="progressbar" aria-label="وضعیت پردازش" aria-valuetext="در حال پردازش" hidden>
+    <span class="progress-bar"></span>
+  </div>
+
+  <p id="privacyNote" class="privacy-bar" hidden>
+    <strong>حریم خصوصی:</strong> متن شما فقط برای پیش‌نمایش و تبدیل همین درخواست پردازش می‌شود؛ نه متن و نه فایل خروجی روی سرور ذخیره می‌شود و برای استفاده به حساب کاربری نیازی نیست.
+  </p>
+
   <main class="layout">
-    <section class="pane editor-pane">
+    <section class="pane editor-pane" aria-labelledby="editorTitle">
       <div class="pane-head">
-        <h2>مارک‌داون</h2>
+        <h2 id="editorTitle">مارک‌داون</h2>
         <span id="charCount" class="muted">۰ نویسه</span>
       </div>
-      <textarea id="markdown" spellcheck="false" placeholder="متن مارک‌داون را اینجا بچسبانید یا فایل را رها کنید…"></textarea>
+      <textarea id="markdown" spellcheck="false" aria-label="متن مارک‌داون" placeholder="متن مارک‌داون را اینجا بچسبانید یا فایل را رها کنید…"></textarea>
 
-      <div id="dropzone" class="dropzone">فایل .md را اینجا رها کنید</div>
+      <label id="dropzone" class="dropzone" for="fileInput">فایل .md را اینجا رها کنید یا برای انتخاب کلیک کنید</label>
 
       <div class="controls">
         <label>
@@ -61,23 +71,39 @@
         <label class="check"><input type="checkbox" id="cover"> صفحهٔ عنوان</label>
         <label class="check"><input type="checkbox" id="toc"> فهرست مطالب</label>
         <label class="check"><input type="checkbox" id="embedFonts" checked> جاسازی فونت</label>
-        <label class="file-btn small">
-          <input type="file" id="refInput" accept=".docx" hidden>
+        <label id="refControl" class="file-btn small" hidden>
+          <input type="file" id="refInput" class="visually-hidden" accept=".docx">
           سند مرجع استایل
         </label>
         <span id="refName" class="muted"></span>
       </div>
     </section>
 
-    <section class="pane preview-pane">
+    <section class="pane preview-pane" aria-labelledby="previewTitle">
       <div class="pane-head">
-        <h2>پیش‌نمایش</h2>
-        <span id="status" class="muted">آماده</span>
+        <h2 id="previewTitle">پیش‌نمایش</h2>
+        <span id="status" class="muted" role="status" aria-live="polite">آماده</span>
       </div>
       <div id="preview" class="preview-area">
         <p class="empty">پیش‌نمایش اینجا نمایش داده می‌شود.</p>
       </div>
-      <div id="report" class="report hidden"></div>
+      <div id="report" class="report hidden" aria-label="گزارش تبدیل"></div>
+      <div id="followup" class="followup" hidden>
+        <div id="feedbackBox" class="feedback-box" hidden>
+          <span id="feedbackQuestion">این خروجی چقدر به کارتان آمد؟</span>
+          <div id="feedbackOptions" class="feedback-options">
+            <button type="button" class="ghost small" data-feedback="great">عالی بود</button>
+            <button type="button" class="ghost small" data-feedback="good">خوب بود</button>
+            <button type="button" class="ghost small" data-feedback="not_enough">کافی نبود</button>
+          </div>
+          <span id="feedbackThanks" class="muted" hidden>ممنون از بازخوردتان.</span>
+        </div>
+        <div id="pdfBox" class="pdf-box" hidden>
+          <span class="muted">خروجی PDF در نسخهٔ وب فعلاً ارائه نمی‌شود.</span>
+          <button id="pdfBtn" type="button" class="ghost small">PDF هم می‌خواهم</button>
+          <span id="pdfThanks" class="muted" hidden>ثبت شد؛ در نسخه‌های بعدی خبر می‌دهیم.</span>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -89,7 +115,7 @@
         <h2 id="drawerTitle">تنظیمات استایل</h2>
         <p class="muted">فونت هر استایل را همین‌جا انتخاب کنید. خروجی Word فونت را از استایل می‌گیرد.</p>
       </div>
-      <button id="closeSettings" class="icon-btn" title="بستن">✕</button>
+      <button id="closeSettings" class="icon-btn" type="button" title="بستن" aria-label="بستن تنظیمات">✕</button>
     </div>
 
     <div class="drawer-body">
@@ -115,17 +141,17 @@
 
       <div id="styleGroups"></div>
 
-      <div class="settings-group save-group">
+      <div id="saveGroup" class="settings-group save-group" hidden>
         <h3>ذخیره به‌عنوان پروفایل</h3>
         <div class="settings-row">
           <label for="saveName">نام پروفایل</label>
           <input id="saveName" placeholder="my-style" spellcheck="false" dir="ltr">
         </div>
         <div class="drawer-actions">
-          <button id="saveProfileBtn" class="primary">ذخیره در پروفایل‌ها</button>
-          <button id="resetSettingsBtn" class="ghost">بازگشت به پروفایل</button>
+          <button id="saveProfileBtn" class="primary" type="button">ذخیره در پروفایل‌ها</button>
+          <button id="resetSettingsBtn" class="ghost" type="button">بازگشت به پروفایل</button>
         </div>
-        <p id="settingsStatus" class="muted"></p>
+        <p id="settingsStatus" class="muted" role="status" aria-live="polite"></p>
       </div>
 
       <datalist id="fontList"></datalist>
