@@ -20,7 +20,7 @@ class Inline:
     alt: str = ""
     title: str = ""
 
-    def copy(self, **changes) -> "Inline":
+    def copy(self, **changes) -> Inline:
         data = dict(self.__dict__)
         data.update(changes)
         return Inline(**data)

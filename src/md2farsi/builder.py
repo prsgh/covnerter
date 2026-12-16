@@ -8,25 +8,24 @@ from pathlib import Path
 from typing import Any
 
 from docx import Document as DocxDocument
-from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
 from docx.shared import Emu, Twips
 
 from . import ir
-from .bidi import has_rtl, split_runs, strip_markers
+from .bidi import split_runs, strip_markers
 from .normalize import normalize_text
 from .ooxml import (
+    PPR_ORDER,
+    RPR_ORDER,
+    SECTPR_ORDER,
+    TBLPR_ORDER,
+    TCPR_ORDER,
+    TRPR_ORDER,
     color_hex,
     esc,
     half_points,
     reorder,
-    TCPR_ORDER,
-    TBLPR_ORDER,
-    TRPR_ORDER,
-    PPR_ORDER,
-    RPR_ORDER,
-    SECTPR_ORDER,
     twips_cm,
     twips_points,
 )
@@ -463,7 +462,7 @@ class DocBuilder:
     def _render_code(self, block: ir.CodeBlock) -> None:
         paragraph = self._new_paragraph(
             '<w:pStyle w:val="Code"/><w:keepLines/><w:bidi w:val="0"/>'
-            f'<w:spacing w:before="80" w:after="120" w:line="240" w:lineRule="auto"/>'
+            '<w:spacing w:before="80" w:after="120" w:line="240" w:lineRule="auto"/>'
             '<w:ind w:left="170" w:right="170"/><w:jc w:val="left"/>'
         )
         lines = block.text.split("\n") if block.text else [""]

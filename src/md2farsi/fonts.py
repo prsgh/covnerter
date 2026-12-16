@@ -217,7 +217,7 @@ def build_font_table(
             names.append(name)
     entries = [(name, name, embedded if name == family else {}) for name in names]
     fonts_xml: list[str] = []
-    for name, display, keys in entries:
+    for _name, display, keys in entries:
         parts = [f'<w:font w:name="{display}">']
         parts.append('<w:charset w:val="00"/><w:family w:val="swiss"/><w:pitch w:val="variable"/>')
         for variant, key in keys.items():

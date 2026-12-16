@@ -394,7 +394,6 @@ def patch_styles_rtl(raw: bytes, profile: Profile) -> bytes:
     from .ooxml import PPR_ORDER, RPR_ORDER, reorder
 
     W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-    ns = {}
 
     def w(tag: str) -> str:
         return f"{{{W}}}{tag}"

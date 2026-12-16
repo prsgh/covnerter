@@ -1,4 +1,5 @@
-﻿# ساخت md2farsi.exe: دوبار کلیک = رابط وب، کشیدن فایل روی exe = تبدیل و باز کردن در Word
+﻿# Build md2farsi.exe (Windows desktop bundle).
+# Requirements: .venv exists and was installed with: pip install -e ".[exe]"
 param([switch]$Debug)
 
 $ErrorActionPreference = "Stop"
@@ -7,17 +8,12 @@ Set-Location $root
 
 $python = Join-Path $root ".venv\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $python)) {
-    throw ".venv پیدا نشد؛ اول .venv بسازید و pip install -e . را اجرا کنید."
+    throw ".venv not found. Create it and run: .venv\Scripts\python.exe -m pip install -e .[exe]"
 }
 
-try {
-    & $python -m PyInstaller --version *> $null
-    if ($LASTEXITCODE -ne 0) { throw "PyInstaller نصب نیست" }
-}
-catch {
-    Write-Host "نصب PyInstaller…"
-    & $python -m pip install --quiet --upgrade pyinstaller
-    if ($LASTEXITCODE -ne 0) { throw "نصب PyInstaller ناموفق بود" }
+& $python -m PyInstaller --version *> $null
+if ($LASTEXITCODE -ne 0) {
+    throw "PyInstaller is not installed in .venv. Run: .venv\Scripts\python.exe -m pip install -e .[exe]"
 }
 
 $pyiargs = @(
@@ -31,11 +27,14 @@ $pyiargs = @(
     "--add-data", "tools;tools",
     "tools/launcher.py"
 )
+if ($Debug) {
+    $pyiargs = @("-m", "PyInstaller") + $pyiargs[2..($pyiargs.Length - 1)] + @("--debug=all")
+}
 
 & $python @pyiargs
-if ($LASTEXITCODE -ne 0) { throw "ساخت exe ناموفق بود" }
+if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
 
 $exe = Join-Path $root "dist\md2farsi.exe"
-if (-not (Test-Path -LiteralPath $exe)) { throw "فایل exe ساخته نشد" }
+if (-not (Test-Path -LiteralPath $exe)) { throw "Build finished but dist\md2farsi.exe was not found." }
 $size = [math]::Round((Get-Item -LiteralPath $exe).Length / 1MB, 1)
-Write-Host "ساخته شد: $exe ($size MB)"
+Write-Host "Built: $exe ($size MB)"
