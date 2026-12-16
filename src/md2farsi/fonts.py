@@ -9,6 +9,8 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+from .diagnostics import WarningCode, WarningItem
+
 FONT_VERSION = "33.0.3"
 FONT_FAMILY = "Vazirmatn"
 BASE_URLS = (
@@ -16,7 +18,7 @@ BASE_URLS = (
     "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/"
     f"{FONT_FAMILY}-{{variant}}.ttf",
 )
-DEFAULT_VARIANTS = ("Regular", "Bold", "Medium", "SemiBold")
+DEFAULT_VARIANTS = ("Regular", "Bold")
 
 # جای‌گذاری فونت در بسته
 FONT_PART_NAMES = {
@@ -143,45 +145,31 @@ def local_fonts(variants=DEFAULT_VARIANTS) -> FontFiles | None:
 
 
 def ensure_fonts(
-    variants=DEFAULT_VARIANTS, *, warnings: list[str] | None = None, quiet: bool = False
+    variants=DEFAULT_VARIANTS,
+    *,
+    warnings: list[str] | None = None,
+    warning_items: list[WarningItem] | None = None,
+    quiet: bool = False,
 ) -> dict[str, Path]:
-    """فونت‌های لازم را از کش یا شبکه فراهم می‌کند؛ شکست شبکه ⇒ هشدار.
+    """فونت‌های همراه را بدون هیچ درخواست شبکه‌ای پیدا می‌کند.
 
-    خروجی: نگاشت variant → مسیر فایل". """
-    cache = font_cache_dir()
-    cache.mkdir(parents=True, exist_ok=True)
+    برای دانلود صریح از ``fetch_fonts`` استفاده کنید. فونت پیدا‌نشده با
+    هشدار کدمند گزارش می‌شود و تبدیل با فونت‌های موجود ادامه می‌یابد.
+    خروجی: نگاشت variant → مسیر فایل.
+    """
+    del quiet  # سازگاری با امضای قبلی؛ این تابع چیزی چاپ نمی‌کند.
     files: dict[str, Path] = {}
-    cached = local_fonts(DEFAULT_VARIANTS)
-    if cached:
-        files.update(cached.files)
     for variant in variants:
-        if variant in files:
-            continue
         name = f"{FONT_FAMILY}-{variant}.ttf"
         existing = find_font(name)
         if existing is not None:
             files[variant] = existing
             continue
-        target = cache / name
-        try:
-            data = _download(variant)
-        except RuntimeError as exc:
-            if warnings is not None:
-                warnings.append(
-                    "دریافت فونت ناموفق بود؛ تبدیل با فونت موجود ادامه یافت ("
-                    + str(exc).split(":")[0]
-                    + ")"
-                )
-            continue
-        fs_type = _fs_type(data)
-        if fs_type is not None and fs_type & 0x0002:
-            if warnings is not None:
-                warnings.append(f"فونت {variant} اجازهٔ جاسازی نمی‌دهد و نادیده گرفته شد.")
-            continue
-        target.write_bytes(data)
-        files[variant] = target
-        if not quiet:
-            print(f"فونت دریافت شد: {target.name}")
+        message = f"فونت {variant} در منابع همراه پیدا نشد؛ جاسازی انجام نشد."
+        if warnings is not None:
+            warnings.append(message)
+        if warning_items is not None:
+            warning_items.append(WarningItem(WarningCode.FONT_MISSING, message))
     return files
 
 

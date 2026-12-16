@@ -177,10 +177,10 @@ def cmd_fonts(args: argparse.Namespace) -> int:
         return 0
     if args.action == "fetch":
         try:
-            files = fonts_mod.ensure_fonts(fonts_mod.DEFAULT_VARIANTS)
+            files = fonts_mod.fetch_fonts(fonts_mod.DEFAULT_VARIANTS)
         except RuntimeError as exc:
             return _fail(f"دریافت فونت ناموفق بود: {exc}")
-        for variant, path in sorted(files.items()):
+        for variant, path in sorted(files.files.items()):
             print(f"{variant}: {path}")
         return 0
     if args.action == "install":

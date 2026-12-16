@@ -10,6 +10,10 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+# نقش‌ها از رجیستری مرکزی استایل می‌آیند؛ این‌جا فقط برای سازگاری import می‌شوند.
+from .style_registry import FONT_ROLES as FONT_ROLES
+from .style_registry import HEADING_ROLES as HEADING_ROLES
+
 PACKAGE_ROOT = Path(__file__).resolve().parent
 
 # خروجی اجرایی (PyInstaller): منابع داخل exe و داده‌های نوشتنی کنار سیستم
@@ -55,7 +59,7 @@ DEFAULTS: dict[str, Any] = {
         "size": 11.5,
         "line": 1.5,
         "styles": {},
-        "embed": {"enabled": True, "variants": ["Regular", "Bold", "Medium", "SemiBold"]},
+        "embed": {"enabled": True, "variants": ["Regular", "Bold"]},
     },
     "paragraph": {
         "align": "justify",
@@ -88,28 +92,6 @@ DEFAULTS: dict[str, Any] = {
 _VALID_DIGITS = {"persian", "latn"}
 _VALID_ZWNJ = {"off", "safe", "full"}
 _VALID_ALIGN = {"justify", "right", "left"}
-
-# نقش‌هایی که فونت جدا می‌گیرند؛ کلید همان نام در [fonts.styles] است.
-FONT_ROLES = (
-    "body",
-    "title",
-    "subtitle",
-    "heading",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "quote",
-    "code",
-    "caption",
-    "table",
-    "list",
-    "header",
-    "footer",
-)
-HEADING_ROLES = ("h1", "h2", "h3", "h4", "h5", "h6")
 
 
 class ProfileError(ValueError):
@@ -360,6 +342,7 @@ caption = "Vazirmatn"
 
 [fonts.embed]
 enabled = true
+variants = ["Regular", "Bold"]
 
 [paragraph]
 align = "justify"

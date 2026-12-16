@@ -105,15 +105,18 @@ class Document:
 
     def walk(self):
         """پیمایش همهٔ بلوک‌ها، از جمله درون نقل‌قول و لیست."""
-        for block in self.blocks:
-            yield block
-            if isinstance(block, Quote):
-                for sub in block.blocks:
-                    yield sub
-            elif isinstance(block, ListBlock):
-                for item in block.items:
-                    for sub in item:
-                        yield sub
+        yield from iter_blocks(self.blocks)
+
+
+def iter_blocks(blocks: list[Block]):
+    """پیمایش عمقی بلوک‌ها از جمله درون نقل‌قول‌ها و آیتم‌های تودرتوی فهرست."""
+    for block in blocks:
+        yield block
+        if isinstance(block, Quote):
+            yield from iter_blocks(block.blocks)
+        elif isinstance(block, ListBlock):
+            for item in block.items:
+                yield from iter_blocks(item)
 
 
 def inline_plain_text(inlines: list[Inline]) -> str:

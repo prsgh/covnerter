@@ -9,6 +9,7 @@ from pathlib import Path
 from lxml import etree
 
 from . import fonts as fonts_mod
+from .style_registry import NUMBERING_IDS, STYLE_BY_ID
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -126,7 +127,8 @@ def verify_docx(path: str | Path, *, expected_paragraphs: int | None = None) -> 
             if style.get(f"{{{W}}}type") not in (None, "paragraph"):
                 continue
             style_id = style.get(f"{{{W}}}styleId") or ""
-            if style_id in ("TableNormal", "Code"):
+            spec = STYLE_BY_ID.get(style_id)
+            if spec is not None and spec.rtl is False:
                 continue
             ppr = style.find("w:pPr", NS)
             bidi = ppr.find("w:bidi", NS) if ppr is not None else None
@@ -211,7 +213,7 @@ def verify_docx(path: str | Path, *, expected_paragraphs: int | None = None) -> 
     if "word/numbering.xml" in names:
         numbering = etree.fromstring(archive.read("word/numbering.xml"))
         nums = {num.get(f"{{{W}}}numId") for num in numbering.findall("w:num", NS)}
-        numbering_ok = {"1", "2"} <= nums
+        numbering_ok = NUMBERING_IDS <= nums
     result.add("numbering.xml با شماره‌های ۱ و ۲", numbering_ok)
 
     # --- فونت جاسازی‌شده

@@ -9,6 +9,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 from . import fonts as fonts_mod
 from . import stylesheet
+from .diagnostics import WarningCode, WarningItem
 from .theme import Profile
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -103,13 +104,18 @@ def _ensure_relationship(entries: dict[str, bytes], rel_path: str, rel_type: str
     entries[rel_path] = raw.encode("utf-8")
 
 
-def _embed_fonts(entries: dict[str, bytes], profile: Profile, warnings: list[str]) -> bool:
+def _embed_fonts(
+    entries: dict[str, bytes],
+    profile: Profile,
+    warnings: list[str],
+    warning_items: list[WarningItem] | None = None,
+) -> bool:
     """پارت‌های فونت را با مبهم‌سازی OOXML اضافه می‌کند."""
     if fonts_mod.FONT_FAMILY not in profile.font_families():
         # سند از فونت وزیرمتن استفاده نمی‌کند؛ جاسازی آن فقط حجم اضافه است.
         return False
     variants = [variant for variant in ("Regular", "Bold") if variant in fonts_mod.DEFAULT_VARIANTS]
-    files = fonts_mod.ensure_fonts(variants, warnings=warnings, quiet=True)
+    files = fonts_mod.ensure_fonts(variants, warnings=warnings, warning_items=warning_items, quiet=True)
     if not files or "Regular" not in files:
         return False
 
@@ -120,7 +126,10 @@ def _embed_fonts(entries: dict[str, bytes], profile: Profile, warnings: list[str
             continue
         data = path.read_bytes()
         if data[:4] not in (b"\x00\x01\x00\x00", b"OTTO", b"true"):
-            warnings.append(f"فونت {variant} معتبر نیست و جاسازی نشد.")
+            message = f"فونت {variant} معتبر نیست و جاسازی نشد."
+            warnings.append(message)
+            if warning_items is not None:
+                warning_items.append(WarningItem(WarningCode.FONT_INVALID, message))
             continue
         entries[fonts_mod.FONT_PART_NAMES[variant]] = fonts_mod.obfuscate(data, font_key)
         embedded[variant] = font_key
@@ -151,6 +160,7 @@ def finalize(
     update_fields: bool = False,
     reference: bool = False,
     warnings: list[str] | None = None,
+    warning_items: list[WarningItem] | None = None,
 ) -> dict:
     """پارت‌های پشتیبان سند را بازنویسی می‌کند و بسته را معین می‌سازد."""
     warnings = warnings if warnings is not None else []
@@ -169,7 +179,7 @@ def finalize(
 
     embedded_ok = False
     if embed_fonts and profile.get("fonts.embed.enabled", True):
-        embedded_ok = _embed_fonts(entries, profile, warnings)
+        embedded_ok = _embed_fonts(entries, profile, warnings, warning_items)
     if not embedded_ok:
         entries["word/fontTable.xml"] = fonts_mod.build_font_table(
             profile.persian_font, {}, others=profile.font_families()

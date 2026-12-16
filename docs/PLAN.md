@@ -64,14 +64,14 @@
 
 | وضعیت | شناسه | تسک | وابستگی | خروجی و معیار پذیرش |
 | --- | --- | --- | --- | --- |
-| [ ] | T1.1 | رجیستری مرکزی استایل | T0.4 | `style_registry.py` با نقش‌ها، برچسب‌های فارسی، شناسه‌های استایل Word، نقش فونت هر استایل، استثناهای LTR و شناسه‌های شماره‌گذاری؛ `theme`، `stylesheet`، `verify`، `preview` و `gui` از همان می‌خوانند؛ تست رجیستری؛ golden سبز |
-| [ ] | T1.2 | استخراج پیش‌نمایش از سرور محلی | T1.1 | `preview.py` شامل `render_html` و CSS پیش‌نمایش؛ `gui.py` فقط آن را import/نمایش می‌دهد؛ پیمایش مشترک IR برای شمارش بلوک‌ها و پیش‌نمایش؛ تست‌های موجود `render_html` سبز |
-| [ ] | T1.3 | شکستن `builder.py` | T1.2 | بستهٔ `builder/` با ماژول‌های `base`، `inlines`، `blocks`، `tables`، `sections` و `__init__` (هر کدام حدود ۱۰۰ تا ۲۵۰ خط، یک مسئولیت)؛ `from md2farsi.builder import DocBuilder` و رفتار بدون تغییر؛ golden سبز |
-| [ ] | T1.4 | شکستن `stylesheet.py` | T1.1 | بستهٔ `stylesheet/` با `styles`، `reference`، `numbering`، `settings` و `__init__` که همان نام‌های قبلی را export می‌کند؛ هر ماژول یک مسئولیت؛ golden سبز |
-| [ ] | T1.5 | گزینه‌های تایپ‌دار و هشدارهای کدمند | T1.3 | `options.py` با `ConvertOptions` (فریز، `from_mapping`، رد کلید ناشناخته با `ValueError` روشن)؛ `diagnostics.py` با `WarningItem` و کدهای ثابت؛ `convert`/`convert_text` هم دیکشنری قدیمی و هم `ConvertOptions` را می‌پذیرند؛ `ConversionResult.warning_items` و `report["warnings"]`؛ تست‌های واحد |
-| [ ] | T1.6 | فونت آفلاین و اصلاح نسخه‌ها | T1.5 | `fonts.ensure_fonts` هرگز شبکه نمی‌زند و فقط فونت همراه را پیدا می‌کند؛ `fonts.fetch_fonts` دانلود صریح برای `fonts fetch`؛ `DEFAULT_VARIANTS` برابر `Regular` و `Bold` و هم‌راستا با `DEFAULTS`/قالب پروفایل؛ تست بدون شبکه برای نبود فونت و هشدار کدمند |
-| [ ] | T1.7 | لایهٔ کاربرد و جداسازی سرور از مسیر فایل | T1.5, T1.6 | `service.py`: `render_preview`، `convert_to_bytes`، `build_state`؛ هر درخواست پوشهٔ موقت خودش را دارد و در `finally` پاک می‌شود؛ `ConvertOptions.restrict_assets` مسیر تصویر را به پوشهٔ مجاز محدود می‌کند (رد مسیر مطلق، `..` و لینک بیرون‌زننده)؛ تست‌ها |
-| [ ] | T1.8 | تمیزکاری رابط محلی و تست‌ها | T1.2, T1.4, T1.7 | `gui.py` بدون `CACHE_DIR` و بدون رندرکنندهٔ دوم؛ از `service` استفاده می‌کند؛ `_installed_fonts` فقط مخصوص میزبان دسکتاپ می‌ماند؛ تست‌های `_settings_overlay`، `render_html`، `_report_header` همچنان سبز؛ تست‌های جدید service/options/assets |
+| [x] | T1.1 | رجیستری مرکزی استایل | T0.4 | `style_registry.py` با نقش‌ها، برچسب‌های فارسی، شناسه‌های استایل Word، نقش فونت هر استایل، استثناهای LTR و شناسه‌های شماره‌گذاری؛ `theme`، `stylesheet`، `verify`، `preview` و `gui` از همان می‌خوانند؛ تست رجیستری؛ golden سبز |
+| [x] | T1.2 | استخراج پیش‌نمایش از سرور محلی | T1.1 | `preview.py` شامل `render_html` و CSS پیش‌نمایش؛ `gui.py` فقط آن را import/نمایش می‌دهد؛ پیمایش مشترک IR برای شمارش بلوک‌ها و پیش‌نمایش؛ تست‌های موجود `render_html` سبز |
+| [x] | T1.3 | شکستن `builder.py` | T1.2 | بستهٔ `builder/` با ماژول‌های `base`، `inlines`، `blocks`، `tables`، `sections` و `__init__` (هر کدام حدود ۱۰۰ تا ۲۵۰ خط، یک مسئولیت)؛ `from md2farsi.builder import DocBuilder` و رفتار بدون تغییر؛ golden سبز |
+| [x] | T1.4 | شکستن `stylesheet.py` | T1.1 | بستهٔ `stylesheet/` با `styles`، `reference`، `numbering`، `settings` و `__init__` که همان نام‌های قبلی را export می‌کند؛ هر ماژول یک مسئولیت؛ golden سبز |
+| [x] | T1.5 | گزینه‌های تایپ‌دار و هشدارهای کدمند | T1.3 | `options.py` با `ConvertOptions` (فریز، `from_mapping`، رد کلید ناشناخته با `ValueError` روشن)؛ `diagnostics.py` با `WarningItem` و کدهای ثابت؛ `convert`/`convert_text` هم دیکشنری قدیمی و هم `ConvertOptions` را می‌پذیرند؛ `ConversionResult.warning_items` و `report["warnings"]`؛ تست‌های واحد |
+| [x] | T1.6 | فونت آفلاین و اصلاح نسخه‌ها | T1.5 | `fonts.ensure_fonts` هرگز شبکه نمی‌زند و فقط فونت همراه را پیدا می‌کند؛ `fonts.fetch_fonts` دانلود صریح برای `fonts fetch`؛ `DEFAULT_VARIANTS` برابر `Regular` و `Bold` و هم‌راستا با `DEFAULTS`/قالب پروفایل؛ تست بدون شبکه برای نبود فونت و هشدار کدمند |
+| [x] | T1.7 | لایهٔ کاربرد و جداسازی سرور از مسیر فایل | T1.5, T1.6 | `service.py`: `render_preview`، `convert_to_bytes`، `build_state`؛ هر درخواست پوشهٔ موقت خودش را دارد و در `finally` پاک می‌شود؛ `ConvertOptions.restrict_assets` مسیر تصویر را به پوشهٔ مجاز محدود می‌کند (رد مسیر مطلق، `..` و لینک بیرون‌زننده)؛ تست‌ها |
+| [x] | T1.8 | تمیزکاری رابط محلی و تست‌ها | T1.2, T1.4, T1.7 | `gui.py` بدون `CACHE_DIR` و بدون رندرکنندهٔ دوم؛ از `service` استفاده می‌کند؛ `_installed_fonts` فقط مخصوص میزبان دسکتاپ می‌ماند؛ تست‌های `_settings_overlay`، `render_html`، `_report_header` همچنان سبز؛ تست‌های جدید service/options/assets |
 | [ ] | T1.9 | ادغام فاز ۱ | T1.1-T1.8 | `tools/check.ps1` سبز، golden بدون تغییر، ادغام `--no-ff` در `master`، ثبت گزارش |
 
 ## فاز ۲: MVP وب و بستهٔ استقرار
@@ -110,3 +110,11 @@
 | ۲۰۲۶-۱۲-۱۶ | T0.2 | `b66640d` روی `chore/foundation` | `tools/check.ps1` سبز: ruff و mypy بدون خطا، ۷۰ تست پاس، نسخهٔ پویا ۱٫۳٫۱ |
 | ۲۰۲۶-۱۲-۱۶ | T0.3 | `017e381` روی `chore/foundation` | تست‌های golden (پنج بخش XML و دو حالت بسته)، همگامی نسخه و سه تست دود CLI اضافه شد؛ ۷۸ تست پاس |
 | ۲۰۲۶-۱۲-۱۶ | T0.4 | `879c7aa` (ادغام `--no-ff`) | فاز ۰ در `master` ادغام شد؛ دروازهٔ کیفیت سبز، ۷۸ تست پاس |
+| ۲۰۲۶-۱۲-۱۶ | T1.1 | `809a492` روی `refactor/core-boundaries` | `style_registry.py` ساخته شد؛ stylesheet، builder، verify و theme از آن استفاده می‌کنند؛ ۸۲ تست پاس و golden بدون تغییر |
+| ۲۰۲۶-۱۲-۱۶ | T1.2 | `eb61778` روی `refactor/core-boundaries` | `preview.py` جدا شد، `ir.iter_blocks` اضافه شد، پیوندهای خطرناک پیش‌نمایش خنثی شدند؛ `gui.py` از ۴۹۹ به حدود ۳۷۰ خط رسید؛ ۸۶ تست پاس |
+| ۲۰۲۶-۱۲-۱۶ | T1.3 | `d2ab292` روی `refactor/core-boundaries` | `builder/` به `base`، `inlines`، `blocks`، `tables`، `sections` و `__init__` شکسته شد؛ API قبلی حفظ شد؛ golden و ۸۶ تست پاس |
+| ۲۰۲۶-۱۲-۱۶ | T1.4 | `730589e` روی `refactor/core-boundaries` | `stylesheet/` به `styles`، `reference`، `numbering`، `settings`، `_common` و `__init__` شکسته شد؛ همان نام‌های قبلی export می‌شوند؛ golden و ۸۶ تست پاس |
+| ۲۰۲۶-۱۲-۱۶ | T1.5 | `d2290ac` روی `refactor/core-boundaries` | `options.py` و `diagnostics.py` اضافه شد؛ `convert` هم دیکشنری قدیمی و هم `ConvertOptions` را می‌پذیرد؛ `warning_items` و `report["warnings"]` کدمند شدند؛ ۹۴ تست پاس |
+| ۲۰۲۶-۱۲-۱۶ | T1.6 | `61280d0` روی `refactor/core-boundaries` | `ensure_fonts` دیگر شبکه نمی‌زند و فقط منابع همراه را می‌خواند؛ `fonts fetch` صریح شد؛ `DEFAULT_VARIANTS` و پروفایل هم‌راستا شدند؛ ۹۹ تست پاس |
+| ۲۰۲۶-۱۲-۱۶ | T1.7 | `805e6ac` روی `refactor/core-boundaries` | `service.py` با `render_preview`، `convert_to_bytes`، `build_state` و پاک‌سازی تضمینی پوشهٔ موقت؛ محدودسازی مسیر تصویر با `restrict_assets`؛ تست‌های سرویس و امنیت مسیر تصویر اضافه شد (تست لینک نمادین روی ویندوز بدون دسترسی skip شد) |
+| ۲۰۲۶-۱۲-۱۶ | T1.8 | `refactor/core-boundaries` | `gui.py` از `service` استفاده می‌کند؛ `CACHE_DIR`، `_cache_dir` و `convert_text_safe` حذف شدند؛ aliases سازگار `_settings_overlay` و `render_html` حفظ شدند؛ ۱۱۷ تست پاس و ۱ تست skip |
