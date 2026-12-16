@@ -1,7 +1,8 @@
 (function () {
   "use strict";
 
-  const token = window.MD2FARSI_TOKEN;
+  const tokenMeta = document.querySelector('meta[name="md2farsi-token"]');
+  const token = (tokenMeta && tokenMeta.content) || "";
   const $ = (id) => document.getElementById(id);
 
   const markdown = $("markdown");

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import tempfile
 from collections.abc import Mapping, Sequence
@@ -128,6 +129,31 @@ def build_state(
         "settings": profile_settings(profile),
         "name": profile.name,
     }
+
+
+def report_header(result: Any, *, max_warnings: int | None = None) -> str:
+    """گزارش کوتاه تبدیل برای هدر HTTP؛ فقط ASCII تا هدر latin-1 امن باشد."""
+    warnings = list(getattr(result, "warnings", []) or [])
+    if max_warnings is not None:
+        warnings = warnings[: max(0, max_warnings)]
+    report = getattr(result, "report", {}) or {}
+    return json.dumps(
+        {
+            "warnings": warnings,
+            "report": report.get("blocks", {}),
+            "normalize": report.get("normalize", {}),
+            "embedded_fonts": report.get("embedded_fonts", False),
+        },
+        ensure_ascii=True,
+    )
+
+
+def safe_filename(name: object, default: str = "document.md") -> str:
+    """نام فایل دانلودی امن (بدون مسیر و نویسه‌های کنترلی)."""
+    raw = name if isinstance(name, str) else default
+    cleaned = "".join(ch for ch in raw if ch.isalnum() or ch in "._- ").strip()
+    cleaned = cleaned.replace(" ", "_")[:80]
+    return cleaned or default
 
 
 def render_preview(

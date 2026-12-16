@@ -22,6 +22,8 @@ from .service import (
     convert_to_bytes,
     render_preview,
 )
+from .service import report_header as _report_header
+from .service import safe_filename as _safe_name
 from .service import settings_overlay as _settings_overlay
 from .theme import (
     ProfileError,
@@ -237,25 +239,6 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         self._json(404, {"error": "مسیر API پیدا نشد."})
-
-
-def _report_header(result) -> str:
-    """هشدارها را برای هدر HTTP به ASCII خالص تبدیل می‌کند (هدر فقط latin-1 می‌پذیرد)."""
-    return json.dumps(
-        {
-            "warnings": result.warnings,
-            "report": result.report.get("blocks", {}),
-            "normalize": result.report.get("normalize", {}),
-            "embedded_fonts": result.report.get("embedded_fonts", False),
-        },
-        ensure_ascii=True,
-    )
-
-
-def _safe_name(name: str) -> str:
-    cleaned = "".join(ch for ch in name if ch.isalnum() or ch in "._- ").strip()
-    cleaned = cleaned.replace(" ", "_")[:80]
-    return cleaned or "document.md"
 
 
 def serve(port: int = 8765, *, open_browser: bool = True) -> int:

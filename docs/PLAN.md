@@ -44,8 +44,8 @@
 | فاز | عنوان | وضعیت | محدوده |
 | --- | --- | --- | --- |
 | ۰ | پایه‌سازی و دروازه‌های کیفیت | [x] انجام شد | مستندات، ابزار توسعه، تست‌های golden |
-| ۱ | جداسازی هسته و پوسته (بدون تغییر رفتار) | [~] در حال اجرا | رجیستری استایل، preview، builder، stylesheet، options، fonts، service، gui |
-| ۲ | MVP وب قابل عرضه روی Docker | [ ] | FastAPI، فرانت MVP، قیف، امنیت، Docker، مستندات استقرار |
+| ۱ | جداسازی هسته و پوسته (بدون تغییر رفتار) | [x] انجام شد | رجیستری استایل، preview، builder، stylesheet، options، fonts، service، gui |
+| ۲ | MVP وب قابل عرضه روی Docker | [~] در حال اجرا | FastAPI، فرانت MVP، قیف، امنیت، Docker، مستندات استقرار |
 | ۳ | اعتبارسنجی و لایهٔ بیزینس | [ ] | فقط بعد از داده واقعی MVP |
 | ۴ | مقیاس تجاری | [ ] | در صورت نیاز اندازه‌گیری‌شده |
 
@@ -78,7 +78,7 @@
 
 | وضعیت | شناسه | تسک | وابستگی | خروجی و معیار پذیرش |
 | --- | --- | --- | --- | --- |
-| [ ] | T2.1 | اپلیکیشن FastAPI | T1.9 | بستهٔ `web/`: `GET /` و فایل‌های ایستا، `GET /healthz`، `GET /api/state`، `POST /api/preview`، `POST /api/convert`، `POST /api/events`؛ خطاهای فارسی با کد وضعیت درست؛ هدرهای امنیتی؛ محدودیت اندازه/نرخ/هم‌زمانی از متغیر محیطی؛ تبدیل در threadpool؛ عدم پذیرش `reference`؛ تست‌های TestClient |
+| [x] | T2.1 | اپلیکیشن FastAPI | T1.9 | بستهٔ `web/`: `GET /` و فایل‌های ایستا، `GET /healthz`، `GET /api/state`، `POST /api/preview`، `POST /api/convert`، `POST /api/events`؛ خطاهای فارسی با کد وضعیت درست؛ هدرهای امنیتی؛ محدودیت اندازه/نرخ/هم‌زمانی از متغیر محیطی؛ تبدیل در threadpool؛ عدم پذیرش `reference`؛ تست‌های TestClient |
 | [ ] | T2.2 | فرانت‌اند MVP و قیف | T2.1 | همان `gui_assets` برای وب محلی و وب MVP با پرچم‌های `features`: در وب ذخیرهٔ پروفایل و سند مرجع پنهان است؛ پیام حریم خصوصی، دکمهٔ نمونهٔ آماده، وضعیت پردازش، بازخورد یک‌سؤالی و دکمهٔ علاقه‌مندی PDF؛ رویدادهای گمنام مجاز `visit`, `start`, `sample_used`, `preview_ok`, `preview_error`, `convert_started`, `convert_ok`, `convert_failed`, `download_clicked`, `feedback_submitted`, `pdf_interest`؛ موبایل/RTL/کیبورد |
 | [ ] | T2.3 | Docker و استقرار ارزان | T1.9 | `Dockerfile` چندمرحله‌ای/سبک با کاربر غیر root، فونت‌ها و پروفایل‌ها داخل ایمیج، `MD2FARSI_RESOURCE_ROOT=/app`، پورت از `PORT`، healthcheck؛ `.dockerignore`؛ پشتیبانی `MD2FARSI_RESOURCE_ROOT` در `theme.py`؛ `docs/DEPLOY.md` با متغیرها، سلامت، تگ ایمیج، برگشت و یادداشت PaaS؛ تست محلی واقعی Docker یا ثبت صریح عدم امکان اجرای daemon |
 | [ ] | T2.4 | تست‌های لایهٔ وب | T2.1-T2.3 | تست‌های API (سلامت، وضعیت، پیش‌نمایش، تبدیل واقعی و verify خروجی)، امنیت (مسیر تصویر، اندازهٔ بزرگ، `reference`، رویداد غیرمجاز، هدرها)، سرویس/گزینه‌ها، CLI؛ پوشش خطی گزارش می‌شود |
@@ -119,3 +119,4 @@
 | ۲۰۲۶-۱۲-۱۶ | T1.7 | `805e6ac` روی `refactor/core-boundaries` | `service.py` با `render_preview`، `convert_to_bytes`، `build_state` و پاک‌سازی تضمینی پوشهٔ موقت؛ محدودسازی مسیر تصویر با `restrict_assets`؛ تست‌های سرویس و امنیت مسیر تصویر اضافه شد (تست لینک نمادین روی ویندوز بدون دسترسی skip شد) |
 | ۲۰۲۶-۱۲-۱۶ | T1.8 | `1586821` روی `refactor/core-boundaries` | `gui.py` از `service` استفاده می‌کند؛ `CACHE_DIR`، `_cache_dir` و `convert_text_safe` حذف شدند؛ aliases سازگار `_settings_overlay` و `render_html` حفظ شدند؛ ۱۱۷ تست پاس و ۱ تست skip |
 | ۲۰۲۶-۱۲-۱۶ | T1.9 | `0c7d078` (ادغام `--no-ff`) | فاز ۱ در `master` ادغام شد؛ دروازهٔ کیفیت سبز؛ golden بدون تغییر؛ ۱۱۷ تست پاس و ۱ تست skip |
+| ۲۰۲۶-۱۲-۱۶ | T2.1 | `feat/web-mvp` | بستهٔ `web/` با `create_app` و تنظیمات محیطی؛ مسیرهای `/`، فایل‌های ایستا، `/font/...`، `/healthz`، `/api/state`، `/api/preview`، `/api/convert`، `/api/events`؛ CSP بدون اسکریپت درون‌خطی و توکن متا؛ محدودیت بدنه/طول متن/نرخ/هم‌زمانی؛ رد `reference` و محدودسازی مسیر تصویر؛ تبدیل در threadpool و تست‌های TestClient؛ ۱۴۱ تست پاس و ۱ skip |
