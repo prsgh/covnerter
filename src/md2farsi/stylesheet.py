@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .ooxml import color_hex, half_points, twips_cm, twips_points
+from .style_registry import role_for_style as _registry_role_for_style
 from .theme import Profile
 
 W_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
@@ -303,28 +304,7 @@ def build_styles(profile: Profile) -> str:
 
 def role_for_style(style_id: str) -> str:
     """نقش فونت یک استایل از styleId آن (برای اسناد مرجع)."""
-    sid = (style_id or "").strip().lower()
-    if sid in ("code", "sourcecode", "htmlpreformatted"):
-        return "code"
-    if sid.startswith("heading"):
-        level = sid[len("heading"):]
-        if level.isdigit() and 1 <= int(level) <= 6:
-            return f"h{int(level)}"
-        return "heading"
-    mapping = {
-        "title": "title",
-        "subtitle": "subtitle",
-        "quote": "quote",
-        "caption": "caption",
-        "header": "header",
-        "footer": "footer",
-        "tabletext": "table",
-    }
-    if sid in mapping:
-        return mapping[sid]
-    if sid.startswith("list"):
-        return "list"
-    return "body"
+    return _registry_role_for_style(style_id)
 
 
 def build_numbering(profile: Profile) -> str:

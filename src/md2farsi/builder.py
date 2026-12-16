@@ -29,6 +29,7 @@ from .ooxml import (
     twips_cm,
     twips_points,
 )
+from .style_registry import NUM_BULLET_ID, NUM_DECIMAL_ID
 from .theme import Profile
 
 NSDECL = nsdecls("w", "r")
@@ -473,7 +474,7 @@ class DocBuilder:
             self._append_run(paragraph, line, rpr)
 
     def _render_list(self, block: ir.ListBlock, *, depth: int = 0) -> None:
-        num_id = 2 if block.ordered else 1
+        num_id = NUM_DECIMAL_ID if block.ordered else NUM_BULLET_ID
         level = min(depth, 8)
         for item in block.items:
             first_paragraph_done = False
