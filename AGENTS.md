@@ -12,6 +12,9 @@
 ## دستورهای سریع
 
 ```powershell
+# نصب وابستگی‌های توسعه و وب (یک‌بار)
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,web]"
+
 # همهٔ دروازه‌ها: تست + لینتر + تایپ‌چک
 powershell -ExecutionPolicy Bypass -File tools/check.ps1
 
@@ -21,12 +24,12 @@ powershell -ExecutionPolicy Bypass -File tools/check.ps1
 # اجرای رابط وب محلی (دسکتاپ)
 .\.venv\Scripts\python.exe -m md2farsi.cli gui --no-browser
 
-# اجرای وب MVP (بعد از تسک‌های فاز ۲)
+# اجرای وب MVP (ناشناس، فقط .docx)
 .\.venv\Scripts\python.exe -m uvicorn md2farsi.web:app --host 127.0.0.1 --port 8000
 
-# ساخت و اجرای Docker (بعد از فاز ۲)
-docker build -t md2farsi:local .
-docker run --rm -p 8000:8000 md2farsi:local
+# ساخت و اجرای Docker
+docker build -t md2farsi:2.0.0 .
+docker run --rm -p 8000:8000 -e PORT=8000 md2farsi:2.0.0
 ```
 
 ## نقشهٔ فایل‌ها
@@ -54,9 +57,11 @@ docker run --rm -p 8000:8000 md2farsi:local
 | `src/md2farsi/gui_assets/` | رابط کاربری مشترک وب محلی و وب MVP |
 | `profiles/` و `assets/fonts/` | منابع همراه |
 | `tests/` | تست‌های pytest و fixtureها |
-| `docs/` | پلن، معماری و راهنمای استقرار |
+| `docs/` | پلن، معماری و راهنمای استقرار (`docs/DEPLOY.md`) |
+| `Dockerfile` و `.dockerignore` | ایمیج چندمرحله‌ای غیر root برای PaaS |
+| `CHANGELOG.md` | تاریخچهٔ تغییرات نسخه‌های محصول |
 
-> ماژول‌های `builder/`، `stylesheet/`، `options.py`، `diagnostics.py`، `preview.py`، `service.py` و `web/` در فازهای ۱ و ۲ ساخته می‌شوند. تا آن زمان همان فایل‌های تخت فعلی منبع حقیقت‌اند.
+> فازهای ۰ تا ۲ (هستهٔ ماژولار و MVP وب) کامل‌اند. فازهای ۳ و ۴ فقط بعد از داده واقعی MVP و تصمیم کاربر شروع می‌شوند؛ جزئیات و وضعیت زنده در `docs/PLAN.md` است.
 
 ## قواعد تغییرناپذیر
 

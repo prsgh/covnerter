@@ -44,8 +44,8 @@
 | فاز | عنوان | وضعیت | محدوده |
 | --- | --- | --- | --- |
 | ۰ | پایه‌سازی و دروازه‌های کیفیت | [x] انجام شد | مستندات، ابزار توسعه، تست‌های golden |
-| ۱ | جداسازی هسته و پوسته (بدون تغییر رفتار) | [~] در حال اجرا | رجیستری استایل، preview، builder، stylesheet، options، fonts، service، gui |
-| ۲ | MVP وب قابل عرضه روی Docker | [ ] | FastAPI، فرانت MVP، قیف، امنیت، Docker، مستندات استقرار |
+| ۱ | جداسازی هسته و پوسته (بدون تغییر رفتار) | [x] انجام شد | رجیستری استایل، preview، builder، stylesheet، options، fonts، service، gui |
+| ۲ | MVP وب قابل عرضه روی Docker | [x] انجام شد | FastAPI، فرانت MVP، قیف، امنیت، Docker، مستندات استقرار |
 | ۳ | اعتبارسنجی و لایهٔ بیزینس | [ ] | فقط بعد از داده واقعی MVP |
 | ۴ | مقیاس تجاری | [ ] | در صورت نیاز اندازه‌گیری‌شده |
 
@@ -78,11 +78,11 @@
 
 | وضعیت | شناسه | تسک | وابستگی | خروجی و معیار پذیرش |
 | --- | --- | --- | --- | --- |
-| [ ] | T2.1 | اپلیکیشن FastAPI | T1.9 | بستهٔ `web/`: `GET /` و فایل‌های ایستا، `GET /healthz`، `GET /api/state`، `POST /api/preview`، `POST /api/convert`، `POST /api/events`؛ خطاهای فارسی با کد وضعیت درست؛ هدرهای امنیتی؛ محدودیت اندازه/نرخ/هم‌زمانی از متغیر محیطی؛ تبدیل در threadpool؛ عدم پذیرش `reference`؛ تست‌های TestClient |
-| [ ] | T2.2 | فرانت‌اند MVP و قیف | T2.1 | همان `gui_assets` برای وب محلی و وب MVP با پرچم‌های `features`: در وب ذخیرهٔ پروفایل و سند مرجع پنهان است؛ پیام حریم خصوصی، دکمهٔ نمونهٔ آماده، وضعیت پردازش، بازخورد یک‌سؤالی و دکمهٔ علاقه‌مندی PDF؛ رویدادهای گمنام مجاز `visit`, `start`, `sample_used`, `preview_ok`, `preview_error`, `convert_started`, `convert_ok`, `convert_failed`, `download_clicked`, `feedback_submitted`, `pdf_interest`؛ موبایل/RTL/کیبورد |
-| [ ] | T2.3 | Docker و استقرار ارزان | T1.9 | `Dockerfile` چندمرحله‌ای/سبک با کاربر غیر root، فونت‌ها و پروفایل‌ها داخل ایمیج، `MD2FARSI_RESOURCE_ROOT=/app`، پورت از `PORT`، healthcheck؛ `.dockerignore`؛ پشتیبانی `MD2FARSI_RESOURCE_ROOT` در `theme.py`؛ `docs/DEPLOY.md` با متغیرها، سلامت، تگ ایمیج، برگشت و یادداشت PaaS؛ تست محلی واقعی Docker یا ثبت صریح عدم امکان اجرای daemon |
-| [ ] | T2.4 | تست‌های لایهٔ وب | T2.1-T2.3 | تست‌های API (سلامت، وضعیت، پیش‌نمایش، تبدیل واقعی و verify خروجی)، امنیت (مسیر تصویر، اندازهٔ بزرگ، `reference`، رویداد غیرمجاز، هدرها)، سرویس/گزینه‌ها، CLI؛ پوشش خطی گزارش می‌شود |
-| [ ] | T2.5 | انتشار MVP | T2.4 | README کوتاه و به‌روز، AGENTS/PLAN هم‌راستا، `CHANGELOG.md`، نسخهٔ `2.0.0`، ادغام در `master`، تگ annotated `v2.0.0`؛ `tools/check.ps1` سبز؛ گزارش اجرای واقعی سرور/داکر |
+| [x] | T2.1 | اپلیکیشن FastAPI | T1.9 | بستهٔ `web/`: `GET /` و فایل‌های ایستا، `GET /healthz`، `GET /api/state`، `POST /api/preview`، `POST /api/convert`، `POST /api/events`؛ خطاهای فارسی با کد وضعیت درست؛ هدرهای امنیتی؛ محدودیت اندازه/نرخ/هم‌زمانی از متغیر محیطی؛ تبدیل در threadpool؛ عدم پذیرش `reference`؛ تست‌های TestClient |
+| [x] | T2.2 | فرانت‌اند MVP و قیف | T2.1 | همان `gui_assets` برای وب محلی و وب MVP با پرچم‌های `features`: در وب ذخیرهٔ پروفایل و سند مرجع پنهان است؛ پیام حریم خصوصی، دکمهٔ نمونهٔ آماده، وضعیت پردازش، بازخورد یک‌سؤالی و دکمهٔ علاقه‌مندی PDF؛ رویدادهای گمنام مجاز `visit`, `start`, `sample_used`, `preview_ok`, `preview_error`, `convert_started`, `convert_ok`, `convert_failed`, `download_clicked`, `feedback_submitted`, `pdf_interest`؛ موبایل/RTL/کیبورد |
+| [x] | T2.3 | Docker و استقرار ارزان | T1.9 | `Dockerfile` چندمرحله‌ای/سبک با کاربر غیر root، فونت‌ها و پروفایل‌ها داخل ایمیج، `MD2FARSI_RESOURCE_ROOT=/app`، پورت از `PORT`، healthcheck؛ `.dockerignore`؛ پشتیبانی `MD2FARSI_RESOURCE_ROOT` در `theme.py`؛ `docs/DEPLOY.md` با متغیرها، سلامت، تگ ایمیج، برگشت و یادداشت PaaS؛ تست محلی واقعی Docker یا ثبت صریح عدم امکان اجرای daemon |
+| [x] | T2.4 | تست‌های لایهٔ وب | T2.1-T2.3 | تست‌های API (سلامت، وضعیت، پیش‌نمایش، تبدیل واقعی و verify خروجی)، امنیت (مسیر تصویر، اندازهٔ بزرگ، `reference`، رویداد غیرمجاز، هدرها)، سرویس/گزینه‌ها، CLI؛ پوشش خطی گزارش می‌شود |
+| [x] | T2.5 | انتشار MVP | T2.4 | README کوتاه و به‌روز، AGENTS/PLAN هم‌راستا، `CHANGELOG.md`، نسخهٔ `2.0.0`، ادغام در `master`، تگ annotated `v2.0.0`؛ `tools/check.ps1` سبز؛ گزارش اجرای واقعی سرور/داکر |
 
 ## فاز ۳: اعتبارسنجی و لایهٔ بیزینس (بعد از MVP؛ نیازمند داده و تصمیم کاربر)
 
@@ -119,3 +119,8 @@
 | ۲۰۲۶-۱۲-۱۶ | T1.7 | `805e6ac` روی `refactor/core-boundaries` | `service.py` با `render_preview`، `convert_to_bytes`، `build_state` و پاک‌سازی تضمینی پوشهٔ موقت؛ محدودسازی مسیر تصویر با `restrict_assets`؛ تست‌های سرویس و امنیت مسیر تصویر اضافه شد (تست لینک نمادین روی ویندوز بدون دسترسی skip شد) |
 | ۲۰۲۶-۱۲-۱۶ | T1.8 | `1586821` روی `refactor/core-boundaries` | `gui.py` از `service` استفاده می‌کند؛ `CACHE_DIR`، `_cache_dir` و `convert_text_safe` حذف شدند؛ aliases سازگار `_settings_overlay` و `render_html` حفظ شدند؛ ۱۱۷ تست پاس و ۱ تست skip |
 | ۲۰۲۶-۱۲-۱۶ | T1.9 | `0c7d078` (ادغام `--no-ff`) | فاز ۱ در `master` ادغام شد؛ دروازهٔ کیفیت سبز؛ golden بدون تغییر؛ ۱۱۷ تست پاس و ۱ تست skip |
+| ۲۰۲۶-۱۲-۱۶ | T2.1 | `45ac446` روی `feat/web-mvp` | بستهٔ `web/` با `create_app` و تنظیمات محیطی؛ مسیرهای `/`، فایل‌های ایستا، `/font/...`، `/healthz`، `/api/state`، `/api/preview`، `/api/convert`، `/api/events`؛ CSP بدون اسکریپت درون‌خطی و توکن متا؛ محدودیت بدنه/طول متن/نرخ/هم‌زمانی؛ رد `reference` و محدودسازی مسیر تصویر؛ تبدیل در threadpool و تست‌های TestClient؛ ۱۴۱ تست پاس و ۱ skip |
+| ۲۰۲۶-۱۲-۱۶ | T2.2 | `f1c854e` روی `feat/web-mvp` | فرانت مشترک با پرچم‌های `features` (وب: پنهان‌بودن ذخیرهٔ پروفایل و سند مرجع، نمایش پیام حریم خصوصی، بازخورد و علاقه‌مندی PDF؛ محلی: حفظ قابلیت‌های دسکتاپ)؛ دکمهٔ نمونه، نوار پیشرفت، گزارش امن با DOM، ۱۱ رویداد قیف گمنام، دسترس‌پذیری کیبورد و موبایل/RTL؛ تست‌های ایستای فرانت و بررسی نحوی با Node؛ ۱۴۷ تست پاس و ۱ skip |
+| ۲۰۲۶-۱۲-۱۶ | T2.3 | `4b8ad25` روی `feat/web-mvp` | `MD2FARSI_RESOURCE_ROOT` در `theme`؛ Dockerfile چندمرحله‌ای با کاربر غیر root، منابع داخل `/app`، healthcheck و پورت از `PORT`؛ `.dockerignore`؛ `docs/DEPLOY.md`؛ تست‌های استقرار و ساخت موفق wheel با `web/` و `gui_assets`؛ Docker daemon در محیط محلی در دسترس نبود (CLI ۲۵٫۰٫۳ موجود، اتصال `//./pipe/docker_engine` ناموفق) و ساخت واقعی ایمیج باید روی محیط دارای Docker انجام شود؛ ۱۵۴ تست پاس و ۱ skip |
+| ۲۰۲۶-۱۲-۱۶ | T2.4 | `6f6cc55` روی `feat/web-mvp` | تست‌های امنیتی وب اضافه شد: سقف حجم بدنه و طول متن (۴۱۳)، نرخ (۴۲۹ + Retry-After)، هم‌زمانی (۴۲۹ و بازیابی)، خطای ۵۰۰ امن بدون افشای متن، هدرهای امنیتی روی انواع پاسخ، جدایی توکن/محدودیت‌ها بین نمونه‌ها و عدم ثبت هشدارهای سند در لاگ؛ ۱۶۳ تست پاس، ۱ skip؛ پوشش خطی کل ۷۸٪ و `web/application.py` ۹۶٪ (CLI از طریق subprocess تست می‌شود و در پوشش خطی نمی‌آید) |
+| ۲۰۲۶-۱۲-۱۶ | T2.5 | `feat/web-mvp` و سپس ادغام/تگ | نسخه `2.0.0` و همگام‌سازی متادیتای editable؛ README، AGENTS، PLAN، CHANGELOG و docs/DEPLOY هم‌راستا شدند؛ CI وابستگی وب را نصب می‌کند و job ساخت/دود Docker دارد؛ اجرای واقعی Uvicorn: `/healthz` ۲۰۰، `/` با CSP و توکن، `/api/state` با سه پروفایل و پرچم‌های وب، پیش‌نمایش RTL، تبدیل DOCX واقعی (۱۶۲۸۴۰ بایت، جاسازی فونت، هدر گزارش) و رویداد ۲۰۴ بدون ثبت محتوای محرمانه؛ ۱۶۳ تست پاس و ۱ skip؛ Docker daemon محلی همچنان در دسترس نبود |

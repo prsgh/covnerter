@@ -22,6 +22,8 @@ from .service import (
     convert_to_bytes,
     render_preview,
 )
+from .service import report_header as _report_header
+from .service import safe_filename as _safe_name
 from .service import settings_overlay as _settings_overlay
 from .theme import (
     ProfileError,
@@ -32,6 +34,13 @@ from .theme import (
 ASSETS_DIR = Path(__file__).resolve().parent / "gui_assets"
 MAX_BODY = 12 * 1024 * 1024
 SESSION_TOKEN = secrets.token_urlsafe(24)
+LOCAL_FEATURES: dict[str, bool] = {
+    "web": False,
+    "save_profile": True,
+    "reference_docx": True,
+    "events": False,
+    "feedback": False,
+}
 
 
 def _installed_fonts() -> list[str]:
@@ -151,6 +160,7 @@ class Handler(BaseHTTPRequestHandler):
             except ProfileError as exc:
                 self._json(400, {"error": str(exc)})
                 return
+            state["features"] = dict(LOCAL_FEATURES)
             self._json(200, state)
             return
         self._send(404, "صفحه پیدا نشد.".encode(), "text/plain; charset=utf-8")
@@ -237,25 +247,6 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         self._json(404, {"error": "مسیر API پیدا نشد."})
-
-
-def _report_header(result) -> str:
-    """هشدارها را برای هدر HTTP به ASCII خالص تبدیل می‌کند (هدر فقط latin-1 می‌پذیرد)."""
-    return json.dumps(
-        {
-            "warnings": result.warnings,
-            "report": result.report.get("blocks", {}),
-            "normalize": result.report.get("normalize", {}),
-            "embedded_fonts": result.report.get("embedded_fonts", False),
-        },
-        ensure_ascii=True,
-    )
-
-
-def _safe_name(name: str) -> str:
-    cleaned = "".join(ch for ch in name if ch.isalnum() or ch in "._- ").strip()
-    cleaned = cleaned.replace(" ", "_")[:80]
-    return cleaned or "document.md"
 
 
 def serve(port: int = 8765, *, open_browser: bool = True) -> int:

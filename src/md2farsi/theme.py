@@ -21,13 +21,26 @@ FROZEN = bool(getattr(sys, "frozen", False))
 
 
 def _resource_root() -> Path:
-    """ریشهٔ منابع فقط‌خواندنی (پروفایل‌ها، فونت، ابزارها)."""
+    """ریشهٔ منابع فقط‌خواندنی (پروفایل‌ها، فونت، ابزارها).
+
+    ترتیب: متغیر محیطی ``MD2FARSI_RESOURCE_ROOT``، حالت frozen، ساختار
+    مخزن، سپس پوشهٔ جاری. در Docker مقدار ``/app`` تنظیم می‌شود.
+    """
+    env_root = os.environ.get("MD2FARSI_RESOURCE_ROOT", "").strip()
+    if env_root:
+        return Path(env_root).expanduser().resolve()
     if FROZEN:
         bundled = getattr(sys, "_MEIPASS", None)
         if bundled:
             return Path(bundled)
         return Path(sys.executable).resolve().parent
-    return PACKAGE_ROOT.parent.parent
+    repo = PACKAGE_ROOT.parent.parent
+    if (repo / "profiles").is_dir() or (repo / "assets").is_dir():
+        return repo
+    cwd = Path.cwd()
+    if (cwd / "profiles").is_dir() or (cwd / "assets").is_dir():
+        return cwd
+    return repo
 
 
 def _data_root() -> Path:
