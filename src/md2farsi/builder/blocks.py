@@ -6,6 +6,7 @@ from docx.shared import Emu
 
 from .. import ir
 from ..bidi import split_runs, strip_markers
+from ..diagnostics import WarningCode
 from ..ooxml import twips_points
 from ..style_registry import NUM_BULLET_ID, NUM_DECIMAL_ID
 from .base import _to_persian_digits, jc_value
@@ -162,13 +163,13 @@ class BlockMixin(InlineMixin):
         )
         path = self._resolve_asset(block.src)
         if path is None:
-            self.warnings.append(f"تصویر پیدا نشد: {block.src}")
+            self._warn(WarningCode.IMAGE_NOT_FOUND, f"تصویر پیدا نشد: {block.src}")
             self._append_run(paragraph, f"[تصویر: {block.alt or block.src}]", self._rpr(rtl=True))
             return
         try:
             paragraph.add_run().add_picture(str(path), width=Emu(self.text_width * 635))
         except Exception as exc:
-            self.warnings.append(f"تصویر درج نشد ({path.name}): {exc}")
+            self._warn(WarningCode.IMAGE_INSERT_FAILED, f"تصویر درج نشد ({path.name}): {exc}")
             self._append_run(paragraph, f"[تصویر: {block.alt or path.name}]", self._rpr(rtl=True))
             return
         if block.alt:

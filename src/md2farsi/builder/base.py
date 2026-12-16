@@ -12,6 +12,7 @@ from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
 
 from .. import ir
+from ..diagnostics import WarningCode, WarningItem
 from ..normalize import normalize_text
 from ..ooxml import (
     PPR_ORDER,
@@ -61,6 +62,7 @@ class DocBuilderBase:
         self.base_dir = Path(base_dir) if base_dir else Path.cwd()
         self.options = options or {}
         self.warnings: list[str] = []
+        self.warning_items: list[WarningItem] = []
         self.norm_counts: dict[str, int] = {}
         self.norm_samples: list[str] = []
         self.reference = base_document is not None
@@ -275,11 +277,15 @@ class DocBuilderBase:
                 self.norm_samples.append(sample)
         return result.text
 
+    def _warn(self, code: WarningCode, message: str) -> None:
+        self.warnings.append(message)
+        self.warning_items.append(WarningItem(code, message))
+
     # ------------------------------------------------------------- assets
     def _resolve_asset(self, src: str) -> Path | None:
         if not src or re.match(r"^[a-z]+://", src, re.IGNORECASE):
             if src:
-                self.warnings.append(f"تصویر اینترنتی نادیده گرفته شد: {src}")
+                self._warn(WarningCode.IMAGE_REMOTE_IGNORED, f"تصویر اینترنتی نادیده گرفته شد: {src}")
             return None
         for candidate in (self.base_dir / src, Path(src)):
             try:

@@ -9,6 +9,7 @@ from docx.shared import Emu
 
 from .. import ir
 from ..bidi import split_runs, strip_markers
+from ..diagnostics import WarningCode
 from ..normalize import normalize_text
 from ..ooxml import esc
 from .base import NSDECL, RT_HYPERLINK, DocBuilderBase, _to_persian_digits
@@ -64,7 +65,7 @@ class InlineMixin(DocBuilderBase):
         try:
             rel_id = paragraph.part.relate_to(url, RT_HYPERLINK, is_external=True)
         except Exception:
-            self.warnings.append(f"لینک ثبت نشد: {url}")
+            self._warn(WarningCode.LINK_NOT_REGISTERED, f"لینک ثبت نشد: {url}")
             self._append_run(paragraph, text, rpr)
             return
         hyperlink = parse_xml(
@@ -82,7 +83,7 @@ class InlineMixin(DocBuilderBase):
     def _write_inline_image(self, paragraph, inline: ir.Inline) -> None:
         path = self._resolve_asset(inline.src or "")
         if path is None:
-            self.warnings.append(f"تصویر پیدا نشد: {inline.src}")
+            self._warn(WarningCode.IMAGE_NOT_FOUND, f"تصویر پیدا نشد: {inline.src}")
             self._append_run(paragraph, f"[تصویر: {inline.alt or inline.src}]", self._rpr(rtl=True))
             return
         try:
@@ -90,5 +91,5 @@ class InlineMixin(DocBuilderBase):
             width = Emu(self.text_width * 635)
             run.add_picture(str(path), width=width)
         except Exception as exc:  # تصویر خراب
-            self.warnings.append(f"تصویر درج نشد ({path.name}): {exc}")
+            self._warn(WarningCode.IMAGE_INSERT_FAILED, f"تصویر درج نشد ({path.name}): {exc}")
             self._append_run(paragraph, f"[تصویر: {inline.alt or path.name}]", self._rpr(rtl=True))
