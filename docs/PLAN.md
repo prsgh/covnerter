@@ -56,7 +56,7 @@
 | وضعیت | شناسه | تسک | وابستگی | خروجی و معیار پذیرش |
 | --- | --- | --- | --- | --- |
 | [x] | T0.1 | مستندات ورودی عامل | — | `AGENTS.md` کوتاه با نقشهٔ فایل‌ها، دستورها، قواعد تغییرناپذیر و گردش کار؛ `docs/architecture.md` با نمودار لایه‌ها و مرز امنیتی؛ همین `docs/PLAN.md` تسک‌محور |
-| [ ] | T0.2 | دروازهٔ کیفیت و ابزار توسعه | T0.1 | `pyproject.toml`: نسخهٔ پویا، `lxml` وابستگی مستقیم، extraهای `dev` (pytest، pytest-cov، ruff، mypy، httpx) و `web` (fastapi، uvicorn) و `exe` (pyinstaller)؛ تنظیم ruff/mypy/pytest/coverage؛ `tools/check.ps1` تست+لینتر+تایپ‌چک را اجرا می‌کند؛ `.github/workflows/ci.yml`؛ `.gitignore` به‌روز؛ `tools/build-exe.ps1` بدون نصب خودکار اینترنتی |
+| [x] | T0.2 | دروازهٔ کیفیت و ابزار توسعه | T0.1 | `pyproject.toml`: نسخهٔ پویا، `lxml` وابستگی مستقیم، extraهای `dev` (pytest، pytest-cov، ruff، mypy، httpx) و `web` (fastapi، uvicorn) و `exe` (pyinstaller)؛ تنظیم ruff/mypy/pytest/coverage؛ `tools/check.ps1` تست+لینتر+تایپ‌چک را اجرا می‌کند؛ `.github/workflows/ci.yml`؛ `.gitignore` به‌روز؛ `tools/build-exe.ps1` بدون نصب خودکار اینترنتی |
 | [ ] | T0.3 | تست‌های محافظ رفتار | T0.2 | `tests/test_golden.py`: هش خروجی `torture.md` با گزینهٔ ثابت برای `document.xml`، `styles.xml`، `numbering.xml`، `settings.xml` و کل بسته؛ تست یکسان‌بودن نسخهٔ بسته و `__version__`؛ تست دود CLI (`--version`، `convert`، `verify`)؛ همه بدون شبکه و سریع |
 | [ ] | T0.4 | کامیت و ادغام فاز ۰ | T0.1-T0.3 | شاخهٔ `chore/foundation` با کامیت‌های اتمیک؛ `tools/check.ps1` سبز؛ ادغام `--no-ff` در `master` |
 
@@ -106,4 +106,5 @@
 
 | تاریخ | تسک | شاخه / کامیت | نتیجه |
 | --- | --- | --- | --- |
-| ۲۰۲۶-۱۲-۱۶ | T0.1 | `chore/foundation` | مستندات پلن، معماری و AGENTS نوشته شد |
+| ۲۰۲۶-۱۲-۱۶ | T0.1 | `8abf2d9` روی `chore/foundation` | مستندات پلن، معماری و AGENTS نوشته شد |
+| ۲۰۲۶-۱۲-۱۶ | T0.2 | `chore/foundation` | `tools/check.ps1` سبز: ruff و mypy بدون خطا، ۷۰ تست پاس، نسخهٔ پویا ۱٫۳٫۱ |

@@ -16,7 +16,6 @@ from .theme import (
     RESOURCE_ROOT,
     ProfileError,
     available_profiles,
-    load_profile,
     write_default_profile,
 )
 from .verify import verify_docx
@@ -188,9 +187,9 @@ def cmd_fonts(args: argparse.Namespace) -> int:
         print("نصب فونت در ویندوز خارج از مسیر خودکار این ابزار است.")
         print("این فایل‌ها را باز کنید و روی Install بزنید (یا در پوشهٔ فونت‌های کاربر کپی کنید):")
         for variant in fonts_mod.DEFAULT_VARIANTS:
-            path = fonts_mod.find_font(f"Vazirmatn-{variant}.ttf")
-            if path is not None:
-                print(f"  {path}")
+            font_path = fonts_mod.find_font(f"Vazirmatn-{variant}.ttf")
+            if font_path is not None:
+                print(f"  {font_path}")
         print("بدون نصب هم سند درست دیده می‌شود، چون فونت درون فایل جاسازی می‌شود.")
         return 0
     print("استفاده: md2farsi fonts fetch | install | where", file=sys.stderr)

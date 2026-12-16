@@ -2,15 +2,10 @@
 
 from __future__ import annotations
 
-import copy
 import re
-import shutil
-import tempfile
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
-
-from lxml import etree
 
 from . import fonts as fonts_mod
 from . import stylesheet
@@ -63,7 +58,7 @@ def _core_xml(title: str, author: str, date: str, subject: str) -> bytes:
         f'<dcterms:modified xsi:type="dcterms:W3CDTF">{_FIXED_DATE}</dcterms:modified>'
         "<cp:revision>1</cp:revision>"
         "</cp:coreProperties>"
-    ).encode("utf-8")
+    ).encode()
 
 
 def _patch_content_types(entries: dict[str, bytes], *, fonts: bool) -> None:

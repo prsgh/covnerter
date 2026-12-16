@@ -9,7 +9,6 @@ import mimetypes
 import re
 import secrets
 import shutil
-import socket
 import sys
 import tempfile
 import threading
@@ -18,7 +17,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import convert, ir
+from . import ir
 from .md_parse import parse_markdown
 from .theme import (
     FONT_ROLES,
@@ -66,8 +65,11 @@ def _settings_overlay(raw: object) -> dict:
     if isinstance(persian, str) and persian.strip():
         fonts["persian"] = persian.strip()[:80]
     for key, low, high in (("size", 6.0, 30.0), ("line", 1.0, 3.0)):
+        raw_value = raw.get(key)
+        if raw_value is None:
+            continue
         try:
-            value = round(float(raw.get(key)), 2)
+            value = round(float(raw_value), 2)
         except (TypeError, ValueError):
             continue
         if low <= value <= high:
@@ -156,7 +158,7 @@ def _inlines_html(inlines: list[ir.Inline]) -> str:
     out: list[str] = []
     for inline in inlines:
         if inline.kind == "image":
-            out.append(f'<span class="missing-image">[تصویر: {html.escape(inline.alt or inline.src)}]</span>')
+            out.append(f'<span class="missing-image">[تصویر: {html.escape(inline.alt or inline.src or "")}]</span>')
             continue
         if inline.kind == "br":
             out.append("<br>")
@@ -289,7 +291,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(403, {"error": "توکن نامعتبر است."})
             return False
         origin = self.headers.get("Origin")
-        if origin and origin not in (f"http://127.0.0.1:{self.server.server_port}", f"http://localhost:{self.server.server_port}"):
+        port = self.server.server_port  # type: ignore[attr-defined]
+        if origin and origin not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
             self._json(403, {"error": "منشأ درخواست مجاز نیست."})
             return False
         return True
@@ -345,7 +348,7 @@ class Handler(BaseHTTPRequestHandler):
                 },
             )
             return
-        self._send(404, "صفحه پیدا نشد.".encode("utf-8"), "text/plain; charset=utf-8")
+        self._send(404, "صفحه پیدا نشد.".encode(), "text/plain; charset=utf-8")
 
     def do_POST(self) -> None:  # noqa: N802
         if not self._check_csrf():
@@ -474,9 +477,12 @@ def serve(port: int = 8765, *, open_browser: bool = True) -> int:
     import sys
 
     for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
         try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, ValueError, OSError):
+            reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
             pass
     try:
         server = ThreadingHTTPServer(("127.0.0.1", port), Handler)

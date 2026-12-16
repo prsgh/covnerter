@@ -116,8 +116,8 @@ def test_panel_settings_reject_bad_role():
 
 
 def test_report_header_is_latin1_safe():
-    from types import SimpleNamespace
     import json
+    from types import SimpleNamespace
 
     from md2farsi.gui import _report_header
 
