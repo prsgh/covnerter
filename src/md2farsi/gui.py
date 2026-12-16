@@ -426,15 +426,7 @@ class Handler(BaseHTTPRequestHandler):
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     {
                         "Content-Disposition": f"attachment; filename*=UTF-8''{download_name}",
-                        "X-Report": json.dumps(
-                            {
-                                "warnings": result.warnings,
-                                "report": result.report.get("blocks", {}),
-                                "normalize": result.report.get("normalize", {}),
-                                "embedded_fonts": result.report.get("embedded_fonts", False),
-                            },
-                            ensure_ascii=False,
-                        ),
+                        "X-Report": _report_header(result),
                     },
                 )
             except (ProfileError, ValueError, RuntimeError, OSError) as exc:
@@ -456,6 +448,19 @@ def convert_text_safe(markdown, target, *, profile, options, base_dir, reference
         reference_docx=reference_docx,
         options=options,
         base_dir=base_dir,
+    )
+
+
+def _report_header(result) -> str:
+    """هشدارها را برای هدر HTTP به ASCII خالص تبدیل می‌کند (هدر فقط latin-1 می‌پذیرد)."""
+    return json.dumps(
+        {
+            "warnings": result.warnings,
+            "report": result.report.get("blocks", {}),
+            "normalize": result.report.get("normalize", {}),
+            "embedded_fonts": result.report.get("embedded_fonts", False),
+        },
+        ensure_ascii=True,
     )
 
 

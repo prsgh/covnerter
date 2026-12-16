@@ -115,6 +115,21 @@ def test_panel_settings_reject_bad_role():
         apply_overrides(load_profile("default"), _settings_overlay({"styles": {"nope": "X"}}))
 
 
+def test_report_header_is_latin1_safe():
+    from types import SimpleNamespace
+    import json
+
+    from md2farsi.gui import _report_header
+
+    result = SimpleNamespace(
+        warnings=["تصویر پیدا نشد: C:\\Users\\a.png"],
+        report={"blocks": {"heading": 2}, "normalize": {}, "embedded_fonts": True},
+    )
+    header = _report_header(result)
+    header.encode("latin-1")
+    assert json.loads(header)["warnings"] == result.warnings
+
+
 def test_cover_and_toc(tmp_path):
     out = tmp_path / "cover.docx"
     text = "---\ntitle: عنوان گزارش\nauthor: نویسنده\n---\n\n# بخش اول\n\nمتن\n"
