@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import html
 import json
 import mimetypes
 import re
@@ -17,8 +16,9 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import ir
 from .md_parse import parse_markdown
+from .preview import render_html as render_html
+from .style_registry import ROLE_LABELS as STYLE_ROLE_LABELS
 from .theme import (
     FONT_ROLES,
     ProfileError,
@@ -35,27 +35,6 @@ CACHE_DIR: Path | None = None
 
 
 # ------------------------------------------------------------------ settings
-STYLE_ROLE_LABELS = {
-    "body": "متن اصلی",
-    "title": "عنوان سند",
-    "subtitle": "زیرعنوان",
-    "heading": "همهٔ تیترها (پایه)",
-    "h1": "تیتر ۱",
-    "h2": "تیتر ۲",
-    "h3": "تیتر ۳",
-    "h4": "تیتر ۴",
-    "h5": "تیتر ۵",
-    "h6": "تیتر ۶",
-    "quote": "نقل‌قول",
-    "code": "کد",
-    "caption": "زیرنویس جدول و تصویر",
-    "table": "متن جدول",
-    "list": "فهرست",
-    "header": "سرصفحه",
-    "footer": "پاصفحه",
-}
-
-
 def _settings_overlay(raw: object) -> dict:
     """تنظیمات پنل را به جدول پروفایل (فقط fonts) تبدیل می‌کند."""
     if not isinstance(raw, dict):
@@ -96,7 +75,7 @@ def _profile_settings(profile) -> dict:
         "line": profile.line_spacing,
         "styles": {role: str(explicit[role]) for role in FONT_ROLES if role in explicit},
         "resolved": profile.style_fonts(),
-        "labels": STYLE_ROLE_LABELS,
+        "labels": dict(STYLE_ROLE_LABELS),
         "roles": list(FONT_ROLES),
     }
 
@@ -151,116 +130,6 @@ def _cache_dir() -> Path:
         CACHE_DIR = PROJECT_ROOT / ".cache" / "gui"
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
     return CACHE_DIR
-
-
-# ------------------------------------------------------------------ preview
-def _inlines_html(inlines: list[ir.Inline]) -> str:
-    out: list[str] = []
-    for inline in inlines:
-        if inline.kind == "image":
-            out.append(f'<span class="missing-image">[تصویر: {html.escape(inline.alt or inline.src or "")}]</span>')
-            continue
-        if inline.kind == "br":
-            out.append("<br>")
-            continue
-        if inline.kind == "footnote":
-            out.append(f'<sup class="fn">{html.escape(inline.text)}</sup>')
-            continue
-        text = html.escape(inline.text)
-        if inline.kind == "code":
-            text = f"<code>{text}</code>"
-        if inline.bold:
-            text = f"<strong>{text}</strong>"
-        if inline.italic:
-            text = f"<em>{text}</em>"
-        if inline.strike:
-            text = f"<s>{text}</s>"
-        if inline.link:
-            text = (
-                f'<a href="{html.escape(inline.link)}" target="_blank" rel="noopener">{text}</a>'
-            )
-        out.append(text)
-    return "".join(out)
-
-
-def render_html(document: ir.Document, profile=None) -> str:
-    blocks: list[str] = []
-    profile = profile or load_profile("default")
-
-    def render_list(block: ir.ListBlock, depth: int = 0) -> str:
-        tag = "ol" if block.ordered else "ul"
-        items = []
-        for item in block.items:
-            inner = []
-            for sub in item:
-                if isinstance(sub, ir.ListBlock):
-                    inner.append(render_list(sub, depth + 1))
-                elif isinstance(sub, ir.Paragraph):
-                    inner.append(_inlines_html(sub.inlines))
-                else:
-                    inner.append(render_block(sub))
-            items.append(f"<li>{''.join(inner)}</li>")
-        return f"<{tag}>{''.join(items)}</{tag}>"
-
-    def render_block(block: ir.Block) -> str:
-        if isinstance(block, ir.Heading):
-            return f"<h{block.level}>{_inlines_html(block.inlines)}</h{block.level}>"
-        if isinstance(block, ir.Paragraph):
-            return f"<p>{_inlines_html(block.inlines)}</p>"
-        if isinstance(block, ir.CodeBlock):
-            return f"<pre><code>{html.escape(block.text)}</code></pre>"
-        if isinstance(block, ir.ListBlock):
-            return render_list(block)
-        if isinstance(block, ir.Quote):
-            return "<blockquote>" + "".join(render_block(sub) for sub in block.blocks) + "</blockquote>"
-        if isinstance(block, ir.Table):
-            head = "".join(f"<th>{_inlines_html(cell)}</th>" for cell in block.header)
-            body = "".join(
-                "<tr>" + "".join(f"<td>{_inlines_html(cell)}</td>" for cell in row) + "</tr>"
-                for row in block.rows
-            )
-            return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
-        if isinstance(block, ir.Rule):
-            return "<hr>"
-        if isinstance(block, ir.ImageBlock):
-            return f'<p class="figure"><span class="missing-image">[تصویر: {html.escape(block.alt or block.src)}]</span><br><small>{html.escape(block.alt)}</small></p>'
-        if isinstance(block, ir.Footnotes):
-            items = "".join(f"<li>{_inlines_html(inlines)}</li>" for _, inlines in block.items)
-            return f"<h2>پی‌نوشت‌ها</h2><ol class='footnotes'>{items}</ol>"
-        return ""
-
-    for block in document.blocks:
-        blocks.append(render_block(block))
-
-    body = "\n".join(blocks) or "<p class='empty'>متنی برای پیش‌نمایش نیست.</p>"
-    size = profile.body_size
-    line = profile.line_spacing
-    return (
-        f'<style>{_preview_css(profile)}</style>'
-        f'<div class="preview-doc" dir="rtl" style="font-size:{size}pt;line-height:{line};">{body}</div>'
-    )
-
-
-def _css_font(name: str) -> str:
-    """نام فونت را برای درج امن در CSS تمیز می‌کند."""
-    cleaned = "".join(ch for ch in str(name) if ch not in "'\";{}<>\\")
-    return cleaned.strip() or "Vazirmatn"
-
-
-def _preview_css(profile) -> str:
-    rules = [
-        f".preview-doc{{font-family:'{_css_font(profile.style_font('body'))}', Tahoma, sans-serif;}}",
-    ]
-    for level in range(1, 7):
-        rules.append(
-            f".preview-doc h{level}{{font-family:'{_css_font(profile.style_font(f'h{level}'))}', Tahoma, sans-serif;}}"
-        )
-    rules.append(f".preview-doc blockquote{{font-family:'{_css_font(profile.style_font('quote'))}', Tahoma, sans-serif;}}")
-    rules.append(f".preview-doc table{{font-family:'{_css_font(profile.style_font('table'))}', Tahoma, sans-serif;}}")
-    rules.append(f".preview-doc pre, .preview-doc code{{font-family:'{_css_font(profile.style_font('code'))}', monospace;}}")
-    rules.append(f".preview-doc ul, .preview-doc ol{{font-family:'{_css_font(profile.style_font('list'))}', Tahoma, sans-serif;}}")
-    rules.append(f".preview-doc figcaption, .preview-doc small{{font-family:'{_css_font(profile.style_font('caption'))}', Tahoma, sans-serif;}}")
-    return "".join(rules)
 
 
 # ------------------------------------------------------------------ server

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from . import builder as builder_mod
+from . import ir
 from . import package as package_mod
 from . import verify as verify_mod
 from .ir import Document
@@ -68,39 +69,26 @@ class ConversionResult:
         return "\n".join(lines)
 
 
+_BLOCK_NAMES: tuple[tuple[type, str], ...] = (
+    (ir.Heading, "heading"),
+    (ir.Paragraph, "paragraph"),
+    (ir.CodeBlock, "code"),
+    (ir.ListBlock, "list"),
+    (ir.Quote, "quote"),
+    (ir.Table, "table"),
+    (ir.Rule, "rule"),
+    (ir.ImageBlock, "image"),
+    (ir.Footnotes, "footnotes"),
+)
+
+
 def _block_counts(document: Document) -> dict[str, int]:
-    from . import ir
-
     counts: dict[str, int] = {}
-
-    def bump(name: str) -> None:
-        counts[name] = counts.get(name, 0) + 1
-
-    def visit(blocks):
-        for block in blocks:
-            if isinstance(block, ir.Heading):
-                bump("heading")
-            elif isinstance(block, ir.Paragraph):
-                bump("paragraph")
-            elif isinstance(block, ir.CodeBlock):
-                bump("code")
-            elif isinstance(block, ir.ListBlock):
-                bump("list")
-                for item in block.items:
-                    visit(item)
-            elif isinstance(block, ir.Quote):
-                bump("quote")
-                visit(block.blocks)
-            elif isinstance(block, ir.Table):
-                bump("table")
-            elif isinstance(block, ir.Rule):
-                bump("rule")
-            elif isinstance(block, ir.ImageBlock):
-                bump("image")
-            elif isinstance(block, ir.Footnotes):
-                bump("footnotes")
-
-    visit(document.blocks)
+    for block in ir.iter_blocks(document.blocks):
+        for block_type, name in _BLOCK_NAMES:
+            if isinstance(block, block_type):
+                counts[name] = counts.get(name, 0) + 1
+                break
     return counts
 
 
