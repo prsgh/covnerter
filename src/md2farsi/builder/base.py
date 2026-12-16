@@ -287,12 +287,54 @@ class DocBuilderBase:
             if src:
                 self._warn(WarningCode.IMAGE_REMOTE_IGNORED, f"تصویر اینترنتی نادیده گرفته شد: {src}")
             return None
+        if self.options.get("restrict_assets"):
+            return self._resolve_restricted_asset(src)
         for candidate in (self.base_dir / src, Path(src)):
             try:
                 if candidate.is_file():
                     return candidate.resolve()
             except OSError:
                 continue
+        return None
+
+    def _resolve_restricted_asset(self, src: str) -> Path | None:
+        """فقط مسیر نسبی داخل base_dir؛ مسیر مطلق، پیمایش و لینک بیرون‌زننده رد می‌شود."""
+        raw = src.strip()
+        parts = raw.replace("\\", "/").split("/")
+        unsafe = (
+            not raw
+            or "\x00" in raw
+            or raw.startswith(("/", "\\"))
+            or bool(re.match(r"^[A-Za-z]:", raw))
+            or ".." in parts
+        )
+        if unsafe:
+            self._warn(
+                WarningCode.IMAGE_PATH_BLOCKED,
+                f"مسیر تصویر مجاز نیست و نادیده گرفته شد: {src}",
+            )
+            return None
+        try:
+            root = self.base_dir.resolve()
+            relative = Path(*[part for part in parts if part not in ("", ".")])
+            candidate = (root / relative).resolve()
+        except (OSError, ValueError):
+            self._warn(
+                WarningCode.IMAGE_PATH_BLOCKED,
+                f"مسیر تصویر مجاز نیست و نادیده گرفته شد: {src}",
+            )
+            return None
+        if not candidate.is_relative_to(root):
+            self._warn(
+                WarningCode.IMAGE_PATH_BLOCKED,
+                f"مسیر تصویر مجاز نیست و نادیده گرفته شد: {src}",
+            )
+            return None
+        try:
+            if candidate.is_file():
+                return candidate
+        except OSError:
+            pass
         return None
 
     def _register_footnote(self, key: str) -> int:
