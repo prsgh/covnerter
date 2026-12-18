@@ -20,7 +20,7 @@
 
 1. **مخزن یا ایمیج را وصل کنید.** ساده‌ترین راه، وصل‌کردن همین مخزن گیت به PaaS است تا از روی `Dockerfile` ریشه build بزند. راه جایگزین، ساخت ایمیج با نام نسخه و push به registry است:
    ```bash
-   docker build -t md2farsi:2.0.0 .
+   docker build -t md2farsi:2.2.0 .
    ```
 2. **نوع سرویس را Web/Docker بگذارید** و اگر پنل پرسید، فایل Dockerfile در ریشه است.
 3. **Health check را روی `/healthz` بگذارید.** اگر PaaS گزینهٔ health check ندارد، بررسی دستی با بازکردن آدرس سرویس کافی است.
@@ -56,7 +56,7 @@
 
 ## برگشت و انتشار بعدی
 
-- هر انتشار ایمیج با تگ نسخه ساخته می‌شود (مثلاً `md2farsi:2.0.0`) و همان تگ روی PaaS دیپلوی می‌شود.
+- هر انتشار ایمیج با تگ نسخه ساخته می‌شود (مثلاً `md2farsi:2.2.0`) و همان تگ روی PaaS دیپلوی می‌شود.
 - **برگشت سریع:** در پنل PaaS، دیپلوی را روی ایمیج/نسخهٔ قبلی سالم برگردانید؛ rebuild لازم نیست.
 - **برگشت کد:** `git revert` روی `master` بدون force-push، بعد تگ و ایمیج جدید.
 - قبل از هر انتشار: `powershell -ExecutionPolicy Bypass -File tools/check.ps1` باید سبز باشد.
@@ -73,7 +73,7 @@
 برای تست روی ماشین خودتان (دامنهٔ `md.lab.internal` با IP برابر `192.168.56.11` در فایل hosts):
 
 ```bash
-docker build -t md2farsi:2.0.0 .
+docker build -t md2farsi:2.2.0 .
 docker compose -f docker-compose.yml -f deploy/lab/docker-compose.lab.yml up -d
 ```
 
