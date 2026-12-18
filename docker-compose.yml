@@ -4,7 +4,7 @@
 services:
   md2farsi:
     build: .
-    image: md2farsi:2.0.0
+    image: md2farsi:2.1.0
     container_name: md2farsi
     restart: unless-stopped
     ports:

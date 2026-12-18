@@ -71,7 +71,9 @@ def test_deploy_guide_covers_env_health_rollback():
         "MD2FARSI_MAX_CONCURRENCY",
         "PORT",
         "/healthz",
-        "docker build -t md2farsi:2.0.0 .",
+        "docker build -t md2farsi:2.1.0 .",
+        "MD2FARSI_RETENTION_DAYS",
+        "MD2FARSI_ADMIN_TOKEN",
         "git revert",
         "PAAS.md",
     ):
