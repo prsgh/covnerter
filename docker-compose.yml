@@ -1,0 +1,26 @@
+# اجرای مستقل محلی/سرور تکی: فقط خود اپ، بدون دیتابیس و بدون ذخیره فایل کاربر.
+# پشت پروکسی (مثل Caddy در deploy/lab) از override آزمایشگاه استفاده کنید:
+#   docker compose -f docker-compose.yml -f deploy/lab/docker-compose.lab.yml up -d --build
+services:
+  md2farsi:
+    build: .
+    image: md2farsi:2.0.0
+    container_name: md2farsi
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      PORT: "8000"
+      MD2FARSI_RESOURCE_ROOT: /app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/healthz', timeout=2).read()"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
