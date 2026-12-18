@@ -1,4 +1,4 @@
-"""اپلیکیشن وب ناشناس md2farsi: فقط ورودی/خروجی HTTP روی لایهٔ کاربرد."""
+"""اپلیکیشن وب مارک‌فا (نام داخلی بسته: md2farsi): فقط ورودی/خروجی HTTP روی لایهٔ کاربرد."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import logging
 import re
 import secrets
+import time
 import urllib.parse
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,8 @@ from ..theme import ProfileError
 from .config import WebSettings
 from .events import configure_event_logging, log_event, parse_event
 from .limits import ConversionGate, SlidingWindowRateLimiter
+from .metrics import ServiceMetrics
+from .retention import RetentionStore
 
 logger = logging.getLogger("md2farsi.web")
 
@@ -40,7 +43,13 @@ DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.docu
 STATIC_FILES: dict[str, tuple[str, str]] = {
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/admin.js": ("admin.js", "application/javascript; charset=utf-8"),
+    "/admin.css": ("admin.css", "text/css; charset=utf-8"),
 }
+
+BRAND_NAME = "مارک‌فا"
+BRAND_LATIN = "Markfa"
+BRAND_TAGLINE = "تبدیل‌گر فایل مارک‌داون فارسی"
 FONT_NAME_RE = re.compile(r"^Vazirmatn-(Regular|Bold)\.ttf$")
 MAX_REPORT_WARNINGS = 20
 
@@ -186,6 +195,12 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
     application.state.token = csrf_token
     application.state.rate_limiter = SlidingWindowRateLimiter(cfg.rate_limit_per_min)
     application.state.gate = ConversionGate(cfg.max_concurrency)
+    application.state.metrics = ServiceMetrics()
+    application.state.store = RetentionStore(cfg.data_dir, cfg.retention_days)
+    try:
+        application.state.store.purge_expired()
+    except OSError:
+        logger.warning("purge of expired retained files failed at startup")
 
     @application.middleware("http")
     async def security_headers(request: Request, call_next: Any) -> Response:
@@ -197,7 +212,7 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
         for key, value in SECURITY_HEADERS.items():
             response.headers.setdefault(key, value)
         path = request.url.path
-        if path == "/" or path == "/healthz" or path.startswith("/api/"):
+        if path in {"/", "/healthz", "/admin"} or path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "no-store")
         elif path in STATIC_FILES or path.startswith("/font/"):
             response.headers.setdefault("Cache-Control", "public, max-age=3600")
@@ -271,6 +286,7 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
             return _error(400, str(exc))
         state["features"] = dict(WEB_FEATURES)
         state["version"] = __version__
+        state["brand"] = {"name": BRAND_NAME, "latin": BRAND_LATIN, "tagline": BRAND_TAGLINE}
         return JSONResponse(state)
 
     @application.post("/api/preview")
@@ -288,7 +304,9 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
                 render_preview, markdown, profile=profile, settings=settings
             )
         except (ProfileError, ValueError) as exc:
+            request.app.state.metrics.record_preview(False)
             return _error(400, str(exc))
+        request.app.state.metrics.record_preview(True)
         return JSONResponse({"html": rendered})
 
     @application.post("/api/convert")
@@ -303,13 +321,17 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
         markdown = _markdown_from(payload, request.app.state.settings, required=True)
         options = _web_options(payload)
         gate: ConversionGate = request.app.state.gate
-        acquired = await run_in_threadpool(gate.try_acquire)
+        metrics: ServiceMetrics = request.app.state.metrics
+        timeout = float(request.app.state.settings.queue_timeout_seconds)
+        acquired = await run_in_threadpool(gate.acquire, timeout)
         if not acquired:
+            metrics.record_busy()
             return _error(
                 429,
-                "سرور در حال پردازش درخواست‌های دیگری است؛ چند لحظه بعد دوباره تلاش کنید.",
+                "سرور در حال پردازش درخواست‌های دیگری است؛ صف تبدیل پر شده است، چند لحظه بعد دوباره تلاش کنید.",
                 {"Retry-After": "2"},
             )
+        started = time.monotonic()
         try:
             output = await run_in_threadpool(
                 convert_to_bytes,
@@ -319,21 +341,50 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
                 options=options,
             )
         except (ProfileError, ValueError) as exc:
+            metrics.record_convert(False)
             return _error(400, str(exc))
         finally:
             gate.release()
+        duration = time.monotonic() - started
 
         name = safe_filename(payload.get("filename"), "document.md")
         stem = re.sub(r"\.(md|markdown|txt)$", "", name, flags=re.IGNORECASE) or "document"
         download_name = urllib.parse.quote(stem + ".docx")
-        return Response(
-            content=output.data,
-            media_type=DOCX_MIME,
-            headers={
-                "Content-Disposition": f"attachment; filename=\"document.docx\"; filename*=UTF-8''{download_name}",
-                "X-Report": report_header(output.result, max_warnings=MAX_REPORT_WARNINGS),
-            },
+
+        # نگه‌داری ۷ روزه برای پاسخگویی قانونی؛ ناموفق‌بودن ذخیره نباید جلوی تحویل خروجی را بگیرد.
+        reference_id = ""
+        store: RetentionStore = request.app.state.store
+        client_ip = request.client.host if request.client else "unknown"
+        try:
+            record = await run_in_threadpool(
+                store.save,
+                markdown=markdown,
+                output=output.data,
+                filename=name,
+                profile=profile,
+                client_ip=client_ip,
+                user_agent=request.headers.get("user-agent", ""),
+            )
+            reference_id = str(record.get("id", ""))
+            metrics.record_retention(True)
+            await run_in_threadpool(store.purge_expired)
+        except Exception:  # noqa: BLE001 - ذخیرهٔ نگه‌داری نباید خروجی را خراب کند
+            metrics.record_retention(False)
+            logger.warning("retained copy could not be saved")
+
+        metrics.record_convert(
+            True,
+            bytes_in=len(markdown.encode("utf-8")),
+            bytes_out=len(output.data),
+            duration=duration,
         )
+        headers = {
+            "Content-Disposition": f"attachment; filename=\"document.docx\"; filename*=UTF-8''{download_name}",
+            "X-Report": report_header(output.result, max_warnings=MAX_REPORT_WARNINGS),
+        }
+        if reference_id:
+            headers["X-Reference-Id"] = reference_id
+        return Response(content=output.data, media_type=DOCX_MIME, headers=headers)
 
     @application.post("/api/events")
     async def api_events(request: Request) -> Response:
@@ -345,7 +396,75 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
             raise HTTPException(status_code=400, detail="رویداد نامعتبر است.")
         event, detail = parsed
         log_event(event, detail)
+        request.app.state.metrics.record_event()
         return Response(status_code=204)
+
+    def require_admin(request: Request) -> None:
+        expected: str = request.app.state.settings.admin_token
+        if not expected:
+            raise HTTPException(status_code=404, detail="پنل مدیریت در این محیط فعال نیست.")
+        supplied = request.headers.get("x-admin-token", "")
+        if not secrets.compare_digest(supplied, expected):
+            raise HTTPException(status_code=403, detail="توکن مدیریت معتبر نیست.")
+
+    @application.get("/admin", include_in_schema=False)
+    async def admin_page(request: Request) -> Response:
+        if not request.app.state.settings.admin_token:
+            raise HTTPException(status_code=404, detail="پنل مدیریت در این محیط فعال نیست.")
+        page = (ASSETS_DIR / "admin.html").read_text(encoding="utf-8")
+        page = page.replace("{{TOKEN}}", html.escape(request.app.state.token, quote=True))
+        return HTMLResponse(page)
+
+    @application.get("/api/admin/status", include_in_schema=False)
+    async def admin_status(request: Request) -> JSONResponse:
+        require_admin(request)
+        cfg: WebSettings = request.app.state.settings
+        gate: ConversionGate = request.app.state.gate
+        store: RetentionStore = request.app.state.store
+        await run_in_threadpool(store.purge_expired)
+        snapshot = request.app.state.metrics.snapshot()
+        snapshot.update(
+            {
+                "status": "ok",
+                "version": __version__,
+                "brand": BRAND_NAME,
+                "max_concurrency": cfg.max_concurrency,
+                "active_conversions": gate.in_use,
+                "rate_limit_per_min": cfg.rate_limit_per_min,
+                "queue_timeout_seconds": cfg.queue_timeout_seconds,
+                "retention_days": cfg.retention_days,
+                "retained_files": store.count(),
+                "retained_bytes": store.total_bytes(),
+                "profiles": bundled_profiles(),
+            }
+        )
+        return JSONResponse(snapshot)
+
+    @application.get("/api/admin/files", include_in_schema=False)
+    async def admin_files(request: Request) -> JSONResponse:
+        require_admin(request)
+        store: RetentionStore = request.app.state.store
+        records = await run_in_threadpool(store.list_records)
+        return JSONResponse({"files": records, "count": len(records)})
+
+    @application.delete("/api/admin/files/{file_id}", include_in_schema=False)
+    async def admin_delete_file(request: Request, file_id: str) -> Response:
+        require_admin(request)
+        store: RetentionStore = request.app.state.store
+        try:
+            deleted = await run_in_threadpool(store.delete, file_id)
+        except ValueError:
+            return _error(400, "شناسهٔ فایل نامعتبر است.")
+        if not deleted:
+            return _error(404, "فایل پیدا نشد.")
+        return Response(status_code=204)
+
+    @application.post("/api/admin/purge", include_in_schema=False)
+    async def admin_purge(request: Request) -> JSONResponse:
+        require_admin(request)
+        store: RetentionStore = request.app.state.store
+        removed = await run_in_threadpool(store.purge_expired)
+        return JSONResponse({"removed": removed})
 
     return application
 

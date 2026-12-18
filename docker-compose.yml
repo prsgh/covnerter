@@ -1,4 +1,4 @@
-# اجرای مستقل محلی/سرور تکی: فقط خود اپ، بدون دیتابیس و بدون ذخیره فایل کاربر.
+# اجرای مستقل محلی/سرور تکی: فقط خود اپ، بدون دیتابیس؛ فایل تبدیل تا ۷ روز در volume می‌ماند.
 # پشت پروکسی (مثل Caddy در deploy/lab) از override آزمایشگاه استفاده کنید:
 #   docker compose -f docker-compose.yml -f deploy/lab/docker-compose.lab.yml up -d --build
 services:
@@ -12,6 +12,13 @@ services:
     environment:
       PORT: "8000"
       MD2FARSI_RESOURCE_ROOT: /app
+      MD2FARSI_DATA_DIR: /data
+      MD2FARSI_RETENTION_DAYS: "7"
+      # توکن پنل مدیریت را در فایل .env کنار همین فایل بگذارید (داخل گیت commit نکنید).
+      MD2FARSI_ADMIN_TOKEN: "${MD2FARSI_ADMIN_TOKEN:-}"
+    volumes:
+      # فایل‌های تبدیل تا ۷ روز برای پاسخگویی نگه داشته می‌شوند؛ روی PaaS این volume باید ماندگار باشد.
+      - md2farsi-data:/data
     healthcheck:
       test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/healthz', timeout=2).read()"]
       interval: 30s
@@ -24,3 +31,6 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
+
+volumes:
+  md2farsi-data:

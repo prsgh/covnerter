@@ -55,14 +55,39 @@ class SlidingWindowRateLimiter:
 
 
 class ConversionGate:
-    """حداکثر تعداد تبدیل هم‌زمان در همین نمونه؛ تلاش برای گرفتن جای خالی بدون انتظار."""
+    """حداکثر تعداد تبدیل هم‌زمان در همین نمونه؛ با صفِ انتظارِ محدود، نه ردِ فوری."""
 
     def __init__(self, max_concurrency: int) -> None:
         self.max_concurrency = max(1, int(max_concurrency))
         self._semaphore = threading.BoundedSemaphore(self.max_concurrency)
+        self._lock = threading.Lock()
+        self._in_use = 0
 
     def try_acquire(self) -> bool:
-        return self._semaphore.acquire(blocking=False)
+        if not self._semaphore.acquire(blocking=False):
+            return False
+        with self._lock:
+            self._in_use += 1
+        return True
+
+    def acquire(self, timeout: float | None = None) -> bool:
+        """تا ``timeout`` ثانیه برای جای خالی صبر می‌کند (None یعنی بدون سقف انتظار)."""
+        if timeout is None:
+            acquired = self._semaphore.acquire(blocking=True)
+        else:
+            acquired = self._semaphore.acquire(blocking=True, timeout=max(0.0, timeout))
+        if not acquired:
+            return False
+        with self._lock:
+            self._in_use += 1
+        return True
 
     def release(self) -> None:
+        with self._lock:
+            self._in_use = max(0, self._in_use - 1)
         self._semaphore.release()
+
+    @property
+    def in_use(self) -> int:
+        with self._lock:
+            return self._in_use

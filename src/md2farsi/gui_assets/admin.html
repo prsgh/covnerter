@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="md2farsi-token" content="{{TOKEN}}">
+  <title>پنل مدیریت مارک‌فا</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">mf</span>
+      <div>
+        <h1>پنل مدیریت مارک‌فا</h1>
+        <p class="sub">وضعیت سرویس، فایل‌های نگه‌داشته‌شده و حذف خودکار پس از ۷ روز</p>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="ghost" href="/">بازگشت به ابزار تبدیل</a>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <section class="login-box pane">
+      <label>
+        توکن مدیریت
+        <input id="adminToken" type="password" dir="ltr" autocomplete="current-password" placeholder="MD2FARSI_ADMIN_TOKEN">
+      </label>
+      <button id="loadBtn" class="primary" type="button">بارگذاری وضعیت</button>
+      <span id="adminStatus" class="muted" role="status" aria-live="polite">توکن را وارد کنید.</span>
+    </section>
+
+    <section class="pane">
+      <h2>وضعیت سرویس</h2>
+      <div id="cards" class="cards"><p class="empty">هنوز چیزی بارگذاری نشده است.</p></div>
+      <div class="admin-actions">
+        <button id="purgeBtn" class="ghost" type="button">حذف فایل‌های منقضی</button>
+        <button id="refreshBtn" class="ghost" type="button">تازه‌سازی</button>
+      </div>
+    </section>
+
+    <section class="pane">
+      <h2>فایل‌های نگه‌داشته‌شده</h2>
+      <div id="filesWrap">
+        <p class="empty">پس از بارگذاری وضعیت، فهرست فایل‌ها اینجا می‌آید.</p>
+      </div>
+    </section>
+  </main>
+  <script src="/admin.js"></script>
+</body>
+</html>

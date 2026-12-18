@@ -19,10 +19,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     MD2FARSI_RESOURCE_ROOT=/app \
+    MD2FARSI_DATA_DIR=/data \
+    MD2FARSI_RETENTION_DAYS=7 \
     PORT=8000
 
 RUN groupadd --system app \
-    && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app
+    && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app \
+    && mkdir -p /data && chown app:app /data
 
 WORKDIR /app
 COPY --from=builder /install /usr/local

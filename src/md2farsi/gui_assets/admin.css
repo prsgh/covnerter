@@ -1,0 +1,12 @@
+.admin-main { display: grid; gap: 1rem; max-width: 72rem; margin: 0 auto; padding: 1rem; }
+.login-box { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+.login-box label { display: grid; gap: 0.35rem; min-width: 16rem; flex: 1; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
+.card { border: 1px solid #d8dee8; border-radius: 0.75rem; padding: 0.75rem; }
+.card .label { display: block; font-size: 0.95rem; color: #5b6b82; }
+.card .value { display: block; font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem; }
+.admin-actions { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+table.files { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+table.files th, table.files td { border-bottom: 1px solid #e3e8f0; padding: 0.5rem; text-align: right; vertical-align: top; }
+table.files .ltr { direction: ltr; unicode-bidi: embed; text-align: left; }
+a.ghost { text-decoration: none; display: inline-flex; align-items: center; }
