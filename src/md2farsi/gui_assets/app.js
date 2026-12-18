@@ -17,7 +17,6 @@
   const refControl = $("refControl");
   const refName = $("refName");
   const saveGroup = $("saveGroup");
-  const privacyNote = $("privacyNote");
   const progress = $("progress");
   const followup = $("followup");
   const feedbackBox = $("feedbackBox");
@@ -149,7 +148,6 @@
   function applyFeatures() {
     saveGroup.hidden = !features.save_profile;
     refControl.hidden = !features.reference_docx;
-    privacyNote.hidden = !features.web;
     if (!features.reference_docx) {
       refBase64 = null;
       refInput.value = "";

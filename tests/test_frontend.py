@@ -15,7 +15,6 @@ CSS = (ASSETS / "style.css").read_text(encoding="utf-8")
 def test_frontend_has_mvp_controls_and_hidden_by_default_web_only_parts():
     for element_id in (
         "sampleBtn",
-        "privacyNote",
         "progress",
         "saveGroup",
         "refControl",
@@ -28,7 +27,7 @@ def test_frontend_has_mvp_controls_and_hidden_by_default_web_only_parts():
         "pdfThanks",
     ):
         assert f'id="{element_id}"' in HTML
-    for hidden_id in ("privacyNote", "saveGroup", "refControl", "followup", "feedbackBox", "pdfBox"):
+    for hidden_id in ("saveGroup", "refControl", "followup", "feedbackBox", "pdfBox"):
         match = re.search(rf'<[^>]*id="{hidden_id}"[^>]*>', HTML)
         assert match is not None
         assert "hidden" in match.group(0), hidden_id
@@ -93,7 +92,7 @@ def test_frontend_has_mobile_keyboard_and_reduced_motion_styles():
     assert "visually-hidden" in CSS
     assert "prefers-reduced-motion" in CSS
     assert ".progress-bar" in CSS
-    assert ".privacy-bar" in CSS
+    assert ".privacy-bar" not in CSS
     assert ".followup" in CSS
     assert 'class="visually-hidden"' in HTML
     assert "aria-live=\"polite\"" in HTML
@@ -115,4 +114,5 @@ def test_sample_and_feedback_copy_exist():
     assert "نمونهٔ تبدیل مارک‌داون فارسی" in JS
     assert "این خروجی چقدر به کارتان آمد؟" in HTML
     assert "PDF هم می‌خواهم" in HTML
-    assert "حریم خصوصی" in HTML
+    assert "privacyNote" not in HTML
+    assert "/logo.png" in HTML

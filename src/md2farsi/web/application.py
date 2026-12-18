@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import ipaddress
 import json
 import logging
 import re
@@ -45,6 +46,7 @@ STATIC_FILES: dict[str, tuple[str, str]] = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/admin.js": ("admin.js", "application/javascript; charset=utf-8"),
     "/admin.css": ("admin.css", "text/css; charset=utf-8"),
+    "/logo.png": ("logo.png", "image/png"),
 }
 
 BRAND_NAME = "مارک‌فا"
@@ -83,6 +85,46 @@ _HTTP_MESSAGES = {
     429: "تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید.",
     500: "خطای داخلی سرور رخ داد.",
 }
+
+
+def _is_trusted_proxy(peer: str, trusted: tuple[str, ...]) -> bool:
+    try:
+        peer_ip = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    for entry in trusted:
+        try:
+            if "/" in entry:
+                if peer_ip in ipaddress.ip_network(entry, strict=False):
+                    return True
+            elif peer_ip == ipaddress.ip_address(entry):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def client_ip(request: Request) -> str:
+    """IP واقعی کلاینت؛ X-Forwarded-For فقط از پروکسی مطمئن پذیرفته می‌شود."""
+    peer = request.client.host if request.client else "unknown"
+    trusted: tuple[str, ...] = getattr(request.app.state.settings, "trusted_proxies", ())
+    if trusted and _is_trusted_proxy(peer, trusted):
+        forwarded = request.headers.get("x-forwarded-for", "")
+        parts = [part.strip() for part in forwarded.split(",") if part.strip()]
+        # از راست زنجیره برگرد: اولین IP غیرمطمئن، IP واقعی کلاینت است (چپ‌ترین مقدار را کاربر می‌تواند جعل کند).
+        for candidate in reversed(parts):
+            try:
+                ip = ipaddress.ip_address(candidate)
+            except ValueError:
+                continue
+            if not _is_trusted_proxy(str(ip), trusted):
+                return str(ip)
+        if parts:
+            try:
+                return str(ipaddress.ip_address(parts[0]))
+            except ValueError:
+                pass
+    return peer
 
 
 def _error(status: int, message: str, headers: dict[str, str] | None = None) -> JSONResponse:
@@ -240,7 +282,7 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
             raise HTTPException(status_code=403, detail="توکن درخواست نامعتبر است.")
 
     def check_rate(request: Request) -> None:
-        host = request.client.host if request.client and request.client.host else "unknown"
+        host = client_ip(request)
         allowed, retry = request.app.state.rate_limiter.allow(host)
         if not allowed:
             raise HTTPException(
@@ -260,12 +302,13 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
     async def healthz() -> JSONResponse:
         return JSONResponse({"status": "ok", "service": "md2farsi", "version": __version__})
 
-    @application.get("/app.js", include_in_schema=False)
-    @application.get("/style.css", include_in_schema=False)
     async def static_asset(request: Request) -> Response:
         filename, media_type = STATIC_FILES[request.url.path]
         content = (ASSETS_DIR / filename).read_bytes()
         return Response(content=content, media_type=media_type)
+
+    for _static_path in STATIC_FILES:
+        application.get(_static_path, include_in_schema=False)(static_asset)
 
     @application.get("/font/{name}", include_in_schema=False)
     async def font_file(name: str) -> Response:
@@ -354,7 +397,7 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
         # نگه‌داری ۷ روزه برای پاسخگویی قانونی؛ ناموفق‌بودن ذخیره نباید جلوی تحویل خروجی را بگیرد.
         reference_id = ""
         store: RetentionStore = request.app.state.store
-        client_ip = request.client.host if request.client else "unknown"
+        ip_addr = client_ip(request)
         try:
             record = await run_in_threadpool(
                 store.save,
@@ -362,7 +405,7 @@ def create_app(settings: WebSettings | None = None, *, token: str | None = None)
                 output=output.data,
                 filename=name,
                 profile=profile,
-                client_ip=client_ip,
+                client_ip=ip_addr,
                 user_agent=request.headers.get("user-agent", ""),
             )
             reference_id = str(record.get("id", ""))

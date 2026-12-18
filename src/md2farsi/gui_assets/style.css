@@ -65,15 +65,11 @@ body {
 .brand .sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 
 .logo {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
-  font-family: "Times New Roman", serif;
-  font-size: 18px;
+  display: block;
+  width: auto;
+  max-width: 72px;
+  height: 46px;
+  object-fit: contain;
 }
 
 .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -360,18 +356,7 @@ select {
 .report .warn { color: var(--warn); }
 .report .err { color: var(--err); }
 
-/* ---------- MVP additions: privacy, progress, funnel, mobile ---------- */
-.privacy-bar {
-  margin: 14px 22px 0;
-  padding: 12px 16px;
-  border: 1px solid #cbe3d5;
-  border-radius: 10px;
-  background: #eef7f1;
-  color: #24523d;
-  font-size: 14.5px;
-  line-height: 1.95;
-}
-
+/* ---------- افزوده‌های MVP: نوار پیشرفت، قیف و موبایل ---------- */
 .progress {
   position: relative;
   height: 7px;
@@ -418,7 +403,7 @@ select {
 
 .feedback-options { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.report, .preview-area, .privacy-bar { overflow-wrap: anywhere; }
+.report, .preview-area { overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: reduce) {
   .progress-bar { animation: none; left: 31%; }
@@ -438,7 +423,6 @@ select {
     padding: 9px 12px;
     font-size: 14px;
   }
-  .privacy-bar { margin: 12px 14px 0; padding: 11px 13px; font-size: 14px; }
   .progress { margin: 10px 14px 0; }
   .layout { padding: 12px 14px 22px; gap: 12px; }
   .pane { padding: 12px; border-radius: 10px; min-height: 0; }

@@ -23,4 +23,4 @@ def test_brand_name_in_index():
     html = (GUI / "index.html").read_text(encoding="utf-8")
     assert "مارک‌فا" in html
     assert "تبدیل‌گر فایل مارک‌داون فارسی" in html
-    assert "تا ۷ روز" in html
+    assert "privacyNote" not in html

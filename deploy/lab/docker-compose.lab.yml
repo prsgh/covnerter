@@ -3,6 +3,9 @@
 services:
   md2farsi:
     ports: !override []
+    environment:
+      # Caddy روی شبکهٔ edge است؛ فقط از آن هدر X-Forwarded-For پذیرفته می‌شود تا نرخ هر کاربر جدا باشد.
+      MD2FARSI_TRUSTED_PROXIES: "172.18.0.0/16"
     networks:
       - edge
 

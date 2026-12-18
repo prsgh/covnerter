@@ -16,6 +16,8 @@ services:
       MD2FARSI_RETENTION_DAYS: "7"
       # توکن پنل مدیریت را در فایل .env کنار همین فایل بگذارید (داخل گیت commit نکنید).
       MD2FARSI_ADMIN_TOKEN: "${MD2FARSI_ADMIN_TOKEN:-}"
+      # فقط وقتی پشت پروکسی مطمئن هستید پر شود (در آزمایشگاه از override می‌آید).
+      MD2FARSI_TRUSTED_PROXIES: "${MD2FARSI_TRUSTED_PROXIES:-}"
     volumes:
       # فایل‌های تبدیل تا ۷ روز برای پاسخگویی نگه داشته می‌شوند؛ روی PaaS این volume باید ماندگار باشد.
       - md2farsi-data:/data

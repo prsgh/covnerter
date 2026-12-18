@@ -37,6 +37,8 @@ class WebSettings:
     admin_token: str = ""
     # چند ثانیه برای گرفتن جای خالی صف تبدیل صبر شود.
     queue_timeout_seconds: int = 15
+    # پروکسی‌های مطمئن (IP یا CIDR، جداشده با ویرگول) که هدر X-Forwarded-For آن‌ها پذیرفته می‌شود.
+    trusted_proxies: tuple[str, ...] = ()
 
     @classmethod
     def from_env(cls) -> WebSettings:
@@ -52,5 +54,10 @@ class WebSettings:
             admin_token=raw_token,
             queue_timeout_seconds=_env_int(
                 "MD2FARSI_QUEUE_TIMEOUT_SECONDS", cls.queue_timeout_seconds, minimum=0, maximum=120
+            ),
+            trusted_proxies=tuple(
+                part.strip()
+                for part in os.environ.get("MD2FARSI_TRUSTED_PROXIES", "").split(",")
+                if part.strip()
             ),
         )
