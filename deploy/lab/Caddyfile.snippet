@@ -1,0 +1,20 @@
+# این بلوک را به Caddyfile لبه (مثلاً /opt/edge/Caddyfile) اضافه کنید.
+# پیش‌نیاز: کانتینر edge پوشه وبلاگ را mount کرده باشد:
+#   - /srv/md2farsi/blog:/srv/blog:ro
+# گواهی *.lab.internal با mkcert روی همان لبه صادر شده است.
+
+md.lab.internal:443 {
+	tls /certs/lab.internal.pem /certs/lab.internal-key.pem
+
+	# وبلاگ سئو: محتوای استاتیک جدا از اپ؛ فعلاً جای‌نگهدار، بعداً خروجی مولد سایت اینجا می‌آید.
+	handle_path /blog* {
+		root * /srv/blog
+		try_files {path} {path}/ /index.html
+		file_server
+	}
+
+	# اپ اصلی
+	handle {
+		reverse_proxy md2farsi:8000
+	}
+}

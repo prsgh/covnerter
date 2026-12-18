@@ -1,0 +1,12 @@
+# override آزمایشگاه VM: اپ روی شبکه edge کنار Caddy اجرا می‌شود و پورتش به هاست باز نمی‌شود.
+# Caddy تنها ورودی است: https://md.lab.internal (و /blog/ استاتیک کنار اپ).
+services:
+  md2farsi:
+    ports: !override []
+    networks:
+      - edge
+
+networks:
+  edge:
+    external: true
+    name: edge

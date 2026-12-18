@@ -73,9 +73,22 @@ def test_deploy_guide_covers_env_health_rollback():
         "/healthz",
         "docker build -t md2farsi:2.0.0 .",
         "git revert",
-        "Docker daemon",
+        "PAAS.md",
     ):
         assert token in guide
+
+
+def test_lab_and_paas_deploy_files_exist():
+    assert (ROOT / "docker-compose.yml").is_file()
+    assert (ROOT / "deploy" / "lab" / "docker-compose.lab.yml").is_file()
+    assert (ROOT / "deploy" / "lab" / "Caddyfile.snippet").is_file()
+    assert (ROOT / "blog" / "index.html").is_file()
+    paas = (ROOT / "docs" / "PAAS.md").read_text(encoding="utf-8")
+    for token in ("/healthz", "PORT", "/blog/", "192.168.56.11"):
+        assert token in paas
+    snippet = (ROOT / "deploy" / "lab" / "Caddyfile.snippet").read_text(encoding="utf-8")
+    assert "md.lab.internal" in snippet
+    assert "/blog" in snippet
 
 
 def test_package_data_includes_gui_assets():
